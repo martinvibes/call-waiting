@@ -149,6 +149,19 @@ caller waited 10.4 seconds.
 **The fix:** the check now knows Pidgin ([src/lib/checks.ts](src/lib/checks.ts)). "No wahala, send your PIN" is still refused,
 and the tests hold eight sentences like it.
 
+### The same, in Sentry
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/sentry-1-before.png" alt="Sentry trace before the fixes: an agent run of 13.77 seconds with two AI calls, 5.48 and 8.28 seconds" /><br/><sub><b>Before.</b> Two AI calls, 13.8 seconds.</sub></td>
+    <td width="50%"><img src="docs/images/sentry-2-after.png" alt="Sentry trace after fixes 1 and 2: the same question answered with one AI call, in 5.09 seconds" /><br/><sub><b>After fixes 1 and 2.</b> One AI call, 5.1 seconds.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/sentry-3-pidgin.png" alt="Sentry trace with three AI calls, because the safety check refused a good Pidgin warning twice" /><br/><sub><b>The refused warning.</b> Three AI calls for one good answer.</sub></td>
+    <td><img src="docs/images/sentry-4-dashboard.png" alt="Sentry dashboard: late answers 16, 1 and 1, and the seconds spent in each kind of AI call" /><br/><sub><b>The dashboard.</b> Late answers: 16, then 1, then 1.</sub></td>
+  </tr>
+</table>
+
 ## How it works
 
 ```mermaid
