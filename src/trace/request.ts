@@ -36,7 +36,7 @@ export class PhoneRequest {
 const waiting = new Map<string, string>();
 
 export function tracePhoneRequest(
-  req: { session: string; text: string; labels: TestLabels; arrived: number },
+  req: { session: string; labels: TestLabels; arrived: number },
   handle: (phone: PhoneRequest) => Promise<number>,
 ): Promise<void> {
   const sentryTrace = waiting.get(req.session);

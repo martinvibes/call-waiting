@@ -3,12 +3,19 @@
 
 import * as Sentry from "@sentry/node";
 
-export function startSentry(opts: { dsn?: string; release: string; environment: string }): void {
+export function startSentry(opts: {
+  dsn?: string;
+  release: string;
+  environment: string;
+  /** Test hook: catch what would be sent instead of sending it. */
+  transport?: Sentry.NodeOptions["transport"];
+}): void {
   if (!opts.dsn) return;
   Sentry.init({
     dsn: opts.dsn,
     release: opts.release,
     environment: opts.environment,
+    transport: opts.transport,
     tracesSampleRate: 1,
     // Never send our trace ids to the model provider.
     tracePropagationTargets: [],
