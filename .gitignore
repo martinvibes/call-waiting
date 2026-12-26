@@ -15,3 +15,6 @@ docs/superpowers/
 
 # downloaded Sentry traces
 .traces/
+
+# the demo video is built here and uploaded separately
+video/

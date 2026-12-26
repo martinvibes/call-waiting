@@ -153,6 +153,8 @@ All times are Lagos time on Saturday 26 December 2026.
 - **10:32, step 4 finished: the second try is taken out.** All four checks of its rule are met. Data: `runs/third-20261226T091729` (rounds 21 to 25) and `runs/third-20261226T092617` (rounds 27 to 30). Its results are further down.
 - **10:36, three practice rounds of the final version** (`one-call-pidgin`, all ten questions at once), beside step 5, only to see that the new check breaks nothing else: 29 of 30 right, 36 of 36 answers ready in time, no extra AI calls. The one miss is NG05: the test wants the word "never", "do not" or "don't", and does not know Pidgin either. I left the test as it was. Data: `runs/trial-20261226T093647`.
 - **10:41, step 5 was stopped by hand** in round 67, one minute before the free access ended. Rounds 31 to 66 are complete, and the new check passes. Data: `runs/pidgin-20261226T093430`.
+- **11:28, the three records were compared for steps 3 to 5.** All 1,031 answers in our log are in Sentry, round 26 included, and both count 2,371,007 tokens. The "answer ready" times differ by 6.9 ms at most. Two answers (NG04, round 14, both versions with a second try) have one AI call more in Sentry than in our log, and 3 calls in Sentry never came back, so our log does not have them.
+- **11:55, the Sentry dashboard now shows step 4** (it showed step 2 before), without round 26. Its numbers are the same as in our log: 16, 1 and 1 late answers, and 164, 108 and 110 AI calls. The checker was also run on all 108 "before" traces of step 4: 54 answers took an action, and all 54 second calls only copied.
 
 ## Results of steps 1 and 2
 
