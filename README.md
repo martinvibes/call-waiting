@@ -6,7 +6,7 @@ Its Sentry traces showed three reasons. I fixed each one and measured everything
 
 ![The same recorded question on two phones. Before the fixes the answer is ready after 13.8 seconds. After them, 5.1 seconds.](docs/images/race.gif)
 
-**[Open the live page](https://martinvibes.github.io/call-waiting/)** | [Check your own agent](#check-your-own-agent) | [Test rules and full results](PROTOCOL.md)
+**[Open the live page](https://call-waiting.vercel.app/)** | [Check your own agent](#check-your-own-agent) | [Test rules and full results](PROTOCOL.md)
 
 In this repo: the traced agent, the three fixes, every recorded answer, and a small checker that looks for the same waste in other agents traced with Sentry.
 
@@ -126,12 +126,12 @@ The checker looks at every AI call that comes after a tool and asks one thing: d
 
 There are three ways to run it. Your traces need to hold the messages and tool results.
 
-**On the page.** Paste one trace into the [live page](https://martinvibes.github.io/call-waiting/#check). It is checked inside your browser and sent nowhere.
+**On the page.** Paste one trace into the [live page](https://call-waiting.vercel.app/#check). It is checked inside your browser and sent nowhere.
 
 **With one file, for a whole Sentry project:**
 
 ```
-curl -O https://martinvibes.github.io/call-waiting/check.mjs
+curl -O https://call-waiting.vercel.app/check.mjs
 node check.mjs your-org/your-project
 ```
 
