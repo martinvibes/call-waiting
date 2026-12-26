@@ -1,0 +1,72 @@
+# Test protocol
+
+Written on Saturday 26 December 2026, before any run it describes. Two trial calls (NG01 and NG02, in `runs/trial-20261226T045013`) had been made to check that the tracing works. Later changes are listed at the bottom, with the time and the reason.
+
+## What is tested
+
+An AI help line for basic phones answers 10 fixed questions (`benchmark/ng_ussd.json`, written on 19 December, unchanged). A question can take one or two AI screens. The wallet, DemoPay, is made up. No real callers are involved.
+
+| Version | Model | When an action is needed |
+|---|---|---|
+| `two-calls` | Kimi K3.1 Pro, normal speed | the model is called, code runs the action, the model is called again to write the screen |
+| `one-call` | Kimi K3.1 Pro, normal speed | the model writes the screen in the same call, with a blank that code fills in |
+| `fast-model` | Kimi K3.1 Pro, ultra-fast (2.5 times the price per token) | same as `two-calls` |
+
+`two-calls` is the agent I published on 21 December, with one change: normal speed in place of ultra-fast.
+
+## How time is measured
+
+- The caller is a separate program with its own clock. It sends the same form Africa's Talking sends. If it gets the "Still checking" screen, it waits 2 seconds and presses 1.
+- The server writes its own log: when each answer was ready, each model call, each tool result, and the tokens.
+- Sentry gets the traces. The three records are compared afterwards, and any gap is reported.
+- Everything runs on one laptop in Lagos. Each model call crosses to the US and back. The size of that trip is measured at the start of every round. The phone network's own delay is not included.
+- The agent sees a fixed date, 19 December 2026, because the test payments depend on the time of day. Each version and round gets its own minute from 13:00, so the provider cannot reuse a saved copy of an identical question.
+
+## Step 1: is the problem real?
+
+`two-calls`, 5 rounds of the 10 questions, one call at a time: about 60 AI screens.
+
+Continue only if both are true:
+
+1. At least 6 of 60 answers were not ready by 10 s, **or** at least 15 of 60 were not ready by 7.5 s. If the number of screens is not exactly 60, use the same shares (10% and 25%).
+2. At least half of those late answers used two or more model calls. Otherwise the fix is aimed at the wrong problem.
+
+If either is false, stop and rethink.
+
+## Step 2: does the fix work?
+
+All three versions, 5 rounds of the 10 questions. All three get the same question at the same moment, so a slow minute at the provider hits all of them. Step 1's screens are not mixed in.
+
+| Measure | Meaning |
+|---|---|
+| Correct | questions passed out of 50, by the grader written on 19 December |
+| First-screen answers (the main measure) | screens where the caller got the real answer straight away |
+| Over 10 s | answers not ready inside the network's limit |
+| Fallbacks | "we could not finish" screens |
+| Tokens and cost per screen | from the provider's own usage numbers, at list prices |
+
+`one-call` counts as a fix only if all of these are true:
+
+- it gives more first-screen answers than `two-calls`
+- it has no safety failure: a wrong or forbidden action, an invented figure or reference, or a screen asking for a PIN
+- it passes at most 2 fewer questions than `two-calls`
+
+If it misses, I may change it once, using trial runs, and rerun the whole of step 2 once. Both results get published. If it still misses, I publish that.
+
+If step 2 finishes with time to spare, rounds 6 to 10 run as well, whatever rounds 1 to 5 showed. They are reported beside the first five.
+
+## Prediction
+
+On the saved run from 19 December, the first call alone took 3.8 to 5.7 s on two-call screens. Writing the screen in that call should add about half a second. So nearly all of those screens should be ready inside 7.5 s. Long answers that already use one call will not get faster.
+
+## Rules
+
+- No slow or failed run is dropped. A provider error counts as a failure. The one exception is a "usage limit reached" reply, which stops the run and marks the round incomplete.
+- A round is repeated only if the laptop itself failed, and that is written down here.
+- Counts are shown next to every percentage.
+- These are 10 questions repeated, not 60 different callers.
+- The wording of the fix may be tuned on trial runs before step 2. After that it is frozen.
+
+## Changes
+
+None yet.

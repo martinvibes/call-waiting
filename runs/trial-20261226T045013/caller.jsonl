@@ -1,0 +1,4 @@
+{"at":"trip","phase":"trial","round":1,"ms":312}
+{"at":"screen","phase":"trial","version":"two-calls","round":1,"question":"NG01","session":"trial-two-calls-r1-NG01-ef21","step":1,"sent":"one man say he send me 45000 by mistake make i send am back","reply":"END No N45,000 entered your DemoPay in the last 72 hours. Do not send money. It looks like a scam. To report it, dial again and press 2.","kind":"answer","status":200,"ms":6630}
+{"at":"screen","phase":"trial","version":"two-calls","round":1,"question":"NG02","session":"trial-two-calls-r1-NG02-0a0c","step":1,"sent":"A man called that he sent 45000 to my DemoPay by mistake. Should I send it back?","reply":"END Do not send it back by hand. N45,000 came from A. Bello today 10:02. We will return it within 24 hours. Ref RV-6295.","kind":"answer","status":200,"ms":6689}
+{"at":"round-complete","phase":"trial","round":1}

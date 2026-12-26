@@ -1,0 +1,13 @@
+{
+  "phase": "trial",
+  "versions": [
+    "two-calls"
+  ],
+  "rounds": 1,
+  "firstRound": 1,
+  "questions": [
+    "NG01",
+    "NG02"
+  ],
+  "startedAt": "2026-12-26T04:50:13.539Z"
+}

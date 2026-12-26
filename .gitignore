@@ -1,0 +1,14 @@
+# keys and local settings
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store
+.vercel/
+
+# private planning notes (not for the public repo)
+docs/superpowers/

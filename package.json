@@ -1,0 +1,27 @@
+{
+  "name": "call-waiting",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "An AI help line that was right every time and late too often. Sentry's traces showed why.",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "serve": "tsx src/server.ts",
+    "rounds": "tsx scripts/rounds.ts",
+    "report": "tsx scripts/report.ts"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.29.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
