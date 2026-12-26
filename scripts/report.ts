@@ -3,32 +3,26 @@
 //   npm run report -- runs/gate-20261226T045133
 //   npm run report -- runs/compare-... runs/extra-...
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type { NgCase } from "../src/lib/grade-ng";
-import { judgeGate, modelSteps, percentile, scoreRun, type CallerRow, type TurnRow } from "../src/report/score";
+import { readRun } from "../src/report/runs";
+import { judgeGate, modelSteps, percentile, scoreRun } from "../src/report/score";
 
 const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { cases: NgCase[] };
-const readRows = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
 const s = (ms: number) => (ms / 1000).toFixed(1);
 const of = (n: number, total: number) => `${n} of ${total} (${Math.round((100 * n) / total)}%)`;
 
 const dirs = process.argv.slice(2);
 if (!dirs.length) throw new Error("Give at least one folder from runs/");
 
-const caller: CallerRow[] = [];
-const turns: TurnRow[] = [];
-for (const dir of dirs) {
-  if (!existsSync(`${dir}/caller.jsonl`)) throw new Error(`${dir} has no caller.jsonl`);
-  const rows = readRows(`${dir}/caller.jsonl`);
-  caller.push(...(rows.filter((r) => r.at === "screen") as CallerRow[]));
-  for (const f of readdirSync(dir).filter((f) => f.startsWith("server-"))) {
-    turns.push(...(readRows(`${dir}/${f}`).filter((r) => r.at === "turn") as TurnRow[]));
-  }
-  const done = rows.filter((r) => r.at === "round-complete").map((r) => r.round);
-  const trips = rows.filter((r) => r.at === "trip").map((r) => r.ms);
-  console.log(`${dir}: complete rounds ${done.join(", ") || "none"}; trip to the provider ${trips.join(", ")} ms`);
-  for (const r of rows.filter((r) => r.at === "stopped")) console.log(`  STOPPED in round ${r.round} at ${r.question}: ${r.reason}`);
+const runs = dirs.map(readRun);
+for (const r of runs) {
+  console.log(`${r.dir}: complete rounds ${r.rounds.join(", ") || "none"}; trip to the provider ${r.trips.join(", ")} ms`);
+  for (const x of r.stopped) console.log(`  STOPPED in round ${x.round} at ${x.question}: ${x.reason}`);
+  if (r.unfinished.length) console.log(`  not counted, because it was never finished: round ${r.unfinished.join(", ")}`);
 }
+const caller = runs.flatMap((r) => r.caller);
+const turns = runs.flatMap((r) => r.turns);
 
 const scores = scoreRun(cases, caller, turns);
 for (const v of scores) {

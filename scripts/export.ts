@@ -2,17 +2,17 @@
 //
 //   npm run export -- <folder with downloaded traces> runs/compare-... runs/extra-...
 //
-// Every call in those runs goes in, good or bad. Nothing is picked by hand except
+// Every call in their complete rounds goes in, good or bad. Nothing is picked by hand except
 // the few sample traces for the "check your own trace" box, named in SAMPLES.
 
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { checkSpans, readTrace, type CheckedCall } from "../src/check/echo";
 import { ACTION_TOOLS } from "../src/lib/demopay";
-import type { Step } from "../src/lib/engine";
 import { gradeCase, type NgCase } from "../src/lib/grade-ng";
 import { redactSecrets } from "../src/lib/redact";
 import type { RecordedAnswer, RecordedCall, RecordedStep, Recordings } from "../src/report/recorded";
-import { guessStopped, modelSteps, type CallerRow, type TurnRow } from "../src/report/score";
+import { readRun, type LoggedTurn } from "../src/report/runs";
+import { guessStopped, modelSteps } from "../src/report/score";
 import { costOf } from "../src/trace/prices";
 
 const PRESS_AFTER_S = 2;
@@ -21,8 +21,6 @@ const OUT = "site/public";
 const [traceDir, ...runDirs] = process.argv.slice(2);
 if (!traceDir || !runDirs.length) throw new Error("Give the folder with the traces, then at least one folder from runs/");
 
-type LoggedTurn = TurnRow & { steps: Step[] };
-const rows = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
 const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { cases: NgCase[] };
 /** Seconds, kept to the millisecond, so the page rounds the same number the report does. */
 const secs = (ms: number) => Math.round(ms) / 1000;
@@ -72,8 +70,7 @@ function stepsOf(turn: LoggedTurn): RecordedStep[] {
 
 const calls: RecordedCall[] = [];
 for (const dir of runDirs) {
-  const caller = rows(`${dir}/caller.jsonl`).filter((r) => r.at === "screen") as CallerRow[];
-  const turns = readdirSync(dir).filter((f) => f.startsWith("server-")).flatMap((f) => rows(`${dir}/${f}`).filter((r) => r.at === "turn")) as LoggedTurn[];
+  const { caller, turns } = readRun(dir);
   for (const session of new Set(caller.map((r) => r.session))) {
     const seen = caller.filter((r) => r.session === session).sort((a, b) => a.step - b.step);
     const log = turns.filter((t) => t.session === session);
