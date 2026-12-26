@@ -11,12 +11,13 @@
   <a href="https://call-waiting.vercel.app"><img alt="Open the live page" src="https://img.shields.io/badge/live-call--waiting.vercel.app-ffd84a?style=flat-square&labelColor=101738" /></a>
   <a href="#results"><img alt="Late answers went from 16 to 1 of 108" src="https://img.shields.io/badge/late%20answers-16%20to%201%20of%20108-a5dcf7?style=flat-square&labelColor=101738" /></a>
   <a href="#results"><img alt="Each answer costs 18 percent less" src="https://img.shields.io/badge/cost-18%25%20less-a5dcf7?style=flat-square&labelColor=101738" /></a>
-  <a href="#run-it-yourself"><img alt="209 tests passing" src="https://img.shields.io/badge/tests-209%20passing-a5dcf7?style=flat-square&labelColor=101738" /></a>
+  <a href="#run-it-yourself"><img alt="216 tests passing" src="https://img.shields.io/badge/tests-216%20passing-a5dcf7?style=flat-square&labelColor=101738" /></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-a5dcf7?style=flat-square&labelColor=101738" /></a>
 </p>
 
 <p align="center">
   <a href="https://call-waiting.vercel.app"><b>Live page</b></a> ·
+  <a href="https://call-waiting.vercel.app/docs/"><b>Docs</b></a> ·
   <a href="https://youtu.be/19Eb-NGPODs"><b>Demo video</b></a> ·
   <a href="#what-the-traces-showed"><b>What the traces showed</b></a> ·
   <a href="#results"><b>Results</b></a> ·
@@ -70,20 +71,32 @@ Built for the **[DEV x Sentry Agent Tracing Challenge](https://dev.to/challenges
 
 No login, no key, nothing to install.
 
-1. Open **[call-waiting.vercel.app](https://call-waiting.vercel.app)** and press **Play**. Two phones get the same question.
-   The sun goes down while the caller waits, and it sets at 10 seconds.
-2. Scroll down to see where the time went, and what the second AI call added: `RV-1572` and `24`.
+1. Open **[call-waiting.vercel.app](https://call-waiting.vercel.app)** and press **Watch a real call**. Two phones get the
+   same question. The sun goes down while the caller waits, and it sets at 10 seconds.
+2. Scroll down to see where the time went, and what the second AI call added: `RV-1572` and `24`. Then come the three things
+   the traces showed.
 3. In **Every answer, from noon to night**, press any dot. It replays that recorded call.
 4. In **Is your agent copying too?**, press **An ordinary shop agent**. The checker finds a wasted call in an agent that has
    nothing to do with this one.
 5. Got a Sentry trace of your own? Paste it there. It is checked inside your browser and sent nowhere.
 
+Want the details? The **[docs page](https://call-waiting.vercel.app/docs/)** has the call step by step, the tracing, the results
+and what we can't claim.
+
 ## See it
+
+<p align="center">
+  <a href="https://call-waiting.vercel.app"><img src="docs/images/page.png" width="100%" alt="The top of the live page. An AI help line for phones with no internet, next to a basic phone that shows a real answer." /></a>
+</p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/race.png" alt="Two phones. The left one shows Still checking at 8.5 seconds, the right one answered at 5.1 seconds" /><br/><sub><b>The race.</b> Real recorded calls, played at their real speed.</sub></td>
-    <td width="50%"><img src="docs/images/check-page.png" alt="The checker on the page, with its verdict on one trace" /><br/><sub><b>The checker.</b> Paste a trace. It marks what an AI call only copied.</sub></td>
+    <td width="50%"><img src="docs/images/race.png" alt="Two phones with the same question. The left one is still waiting, the right one has its answer." /><br/><sub><b>A real call.</b> Before and after the fixes, played at real speed.</sub></td>
+    <td width="50%"><img src="docs/images/found.png" alt="What the traces showed: three findings, each with a bar for before and a bar for after" /><br/><sub><b>What the traces showed.</b> Three reasons, each with its result.</sub></td>
+  </tr>
+  <tr>
+    <td><a href="https://call-waiting.vercel.app/docs/"><img src="docs/images/docs.png" alt="The docs page, with its side menu and the slowest call drawn as Sentry spans" /></a><br/><sub><b>The docs.</b> How it works, the results, and what we can't claim.</sub></td>
+    <td><img src="docs/images/check-page.png" alt="The checker on the page, with its verdict on one trace" /><br/><sub><b>The checker.</b> Paste a trace. It marks what an AI call only copied.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/images/late-answers.png" alt="Every answer as a dot, by how long it took. Before: 16 of 108 late. After: 1 of 108." /><br/><sub><b>Every answer.</b> 108 before, 108 after the first two fixes. White means late.</sub></td>
