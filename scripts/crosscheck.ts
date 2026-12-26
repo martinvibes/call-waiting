@@ -7,7 +7,7 @@
 //   npm run check -- <org>/<project> --query 'environment:compare' --limit 1000 --save .traces
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { readTrace, type Span } from "../src/check/echo";
+import { checkSpans, readTrace, type Span } from "../src/check/echo";
 import { percentile, type CallerRow, type TurnRow } from "../src/report/score";
 
 const [traceDir, ...runDirs] = process.argv.slice(2);
@@ -32,6 +32,9 @@ let tokensLog = 0;
 let tokensSentry = 0;
 let callsLog = 0;
 let callsSentry = 0;
+let stoppedLog = 0;
+let stoppedSentry = 0;
+let lost = 0;
 
 for (const t of turns) {
   const where = `${t.version} ${t.question} round ${t.round} (${t.trace})`;
@@ -55,7 +58,13 @@ for (const t of turns) {
   if (gap > CLOSE_MS) problems.push(`${where}: ready times are ${Math.round(gap)} ms apart`);
   callsLog += t.calls.length;
   callsSentry += chats.length;
-  if (chats.length !== t.calls.length) problems.push(`${where}: ${t.calls.length} model calls in our log, ${chats.length} in Sentry`);
+  stoppedLog += t.calls.filter((c) => c.stopped).length;
+  const verdicts = checkSpans(spans).calls.map((c) => c.verdict);
+  stoppedSentry += verdicts.filter((v) => v === "stopped").length;
+  // Our log keeps a call when it comes back. One that never did is only in the trace.
+  const gone = t.outcome === "fallback" ? verdicts.filter((v) => v === "failed").length : 0;
+  lost += gone;
+  if (chats.length - gone !== t.calls.length) problems.push(`${where}: ${t.calls.length} model calls in our log, ${chats.length} in Sentry`);
   const mine = t.calls.reduce((n, c) => n + (c.usage?.promptTokens ?? 0) + (c.usage?.completionTokens ?? 0), 0);
   const theirs = chats.reduce((n, c) => n + num(c, "gen_ai.usage.input_tokens") + num(c, "gen_ai.usage.output_tokens"), 0);
   tokensLog += mine;
@@ -74,7 +83,8 @@ for (const t of turns) {
 
 const ms = (n: number) => `${n.toFixed(1)} ms`;
 console.log(`${turns.length} answers in our log, ${turns.length - missing} of them found in Sentry`);
-console.log(`model calls: ${callsLog} in our log, ${callsSentry} in Sentry`);
+console.log(`model calls: ${callsLog} in our log, ${callsSentry} in Sentry; stopped ones among them: ${stoppedLog} and ${stoppedSentry}`);
+if (lost) console.log(`             ${lost} of those in Sentry never came back, so our log does not have them`);
 console.log(`tokens:      ${tokensLog} in our log, ${tokensSentry} in Sentry`);
 console.log(`"answer ready" time, our log against Sentry's spans: middle ${ms(percentile(readyGap, 0.5))}, at most ${ms(Math.max(...readyGap))} apart`);
 console.log(`caller's clock minus server's clock, on first-screen answers: middle ${ms(percentile(callerGap, 0.5))}, largest ${ms(Math.max(...callerGap))}`);

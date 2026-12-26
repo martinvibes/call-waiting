@@ -3,7 +3,7 @@
 // did, comes from the server's log. Nothing here reads Sentry.
 
 import { ACTION_TOOLS } from "../lib/demopay";
-import type { TurnResult } from "../lib/engine";
+import type { CallLog, TurnResult } from "../lib/engine";
 import { gradeCase, type NgCase } from "../lib/grade-ng";
 import { costOf } from "../trace/prices";
 import type { VersionName } from "../versions";
@@ -59,11 +59,40 @@ export type Score = {
   extraCalls: Record<string, { count: number; ms: number }>;
   /** What those extra calls used, all together. */
   extra: { count: number; ms: number; input: number; output: number; cost: number };
-  /** Time spent in every model call, all together. */
+  /** Time the caller spent waiting for the model, all together. Two tries side by side are one wait. */
   modelMs: number;
   tokens: { input: number; output: number };
   cost: number;
+  /** How often a stuck call was asked again, why, and how often the second try answered first. */
+  secondTries: { count: number; won: number; slowStart: number; longThinking: number };
+  /** Calls that were stopped. The provider sends no token count for them, so this is an estimate, and it is in no other number here. */
+  stopped: { count: number; input: number; output: number; cost: number };
 };
+
+/** One wait for the model: a call, and the second try beside it if there was one. */
+export type ModelStep = { reason: CallLog["reason"]; ms: number; winner: CallLog; loser?: CallLog };
+
+export function modelSteps(calls: CallLog[]): ModelStep[] {
+  const steps: ModelStep[] = [];
+  for (const c of calls) {
+    const before = steps.at(-1);
+    // Of two tries, exactly one was stopped. A second try whose first call broke stands alone.
+    if (c.reason === "second_try" && before && !before.loser && Boolean(before.winner.stopped) !== Boolean(c.stopped)) {
+      const first = before.winner;
+      if (first.stopped) [before.winner, before.loser] = [c, first];
+      else before.loser = c;
+    } else steps.push({ reason: c.reason, ms: c.stopped?.afterMs ?? c.totalMs, winner: c });
+  }
+  return steps;
+}
+
+/** What a stopped call probably used. It was sent the same question, and every piece that arrived is counted as one token. */
+export function guessStopped(winner: CallLog, loser: CallLog): { input: number; output: number; cost: number } {
+  const input = winner.usage?.promptTokens ?? 0;
+  const output = loser.stopped?.pieces ?? 0;
+  const cost = costOf(loser.model, { promptTokens: input, cachedTokens: 0, completionTokens: output, reasoningTokens: 0 })?.total ?? 0;
+  return { input, output, cost };
+}
 
 const HOLD_MS = 7_500;
 const LIMIT_MS = 10_000;
@@ -88,6 +117,7 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
       version, questions: 0, passed: 0, failures: [], safety: [], screens: 0, firstScreen: 0, notReadyBy7_5: 0, notReadyBy10: 0,
       lateWithExtraCalls7_5: 0, lateWithExtraCalls10: 0, withAction: { screens: 0, notReadyBy7_5: 0, readyMs: [] }, fallbacks: 0, readyMs: [], modelCalls: 0, extraCalls: {},
       extra: { count: 0, ms: 0, input: 0, output: 0, cost: 0 }, modelMs: 0, tokens: { input: 0, output: 0 }, cost: 0,
+      secondTries: { count: 0, won: 0, slowStart: 0, longThinking: 0 }, stopped: { count: 0, input: 0, output: 0, cost: 0 },
     };
 
     for (const session of new Set(rows.map((r) => r.session))) {
@@ -122,7 +152,8 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
 
     for (const t of mine) {
       const ready = t.outcome === "answered" ? t.readyMs : Infinity;
-      const extra = t.calls.slice(1);
+      const waits = modelSteps(t.calls);
+      const extra = waits.slice(1);
       if (t.outcome === "fallback") score.fallbacks++;
       else score.readyMs.push(t.readyMs);
       if (ready > HOLD_MS) {
@@ -139,18 +170,34 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
         if (t.outcome === "answered") score.withAction.readyMs.push(t.readyMs);
       }
       score.modelCalls += t.calls.length;
-      for (const c of extra) {
-        const sum = (score.extraCalls[c.reason] ??= { count: 0, ms: 0 });
+      for (const { reason, ms, winner: c } of extra) {
+        const sum = (score.extraCalls[reason] ??= { count: 0, ms: 0 });
         sum.count++;
-        sum.ms += c.totalMs;
+        sum.ms += ms;
         score.extra.count++;
-        score.extra.ms += c.totalMs;
+        score.extra.ms += ms;
         score.extra.input += c.usage?.promptTokens ?? 0;
         score.extra.output += c.usage?.completionTokens ?? 0;
         score.extra.cost += costOf(c.model, c.usage)?.total ?? 0;
       }
+      for (const { ms, winner, loser } of waits) {
+        score.modelMs += ms;
+        const second = [winner, loser].find((c) => c?.reason === "second_try");
+        if (second) {
+          score.secondTries.count++;
+          if (second === winner) score.secondTries.won++;
+          if (second.stuck === "slow_start") score.secondTries.slowStart++;
+          else score.secondTries.longThinking++;
+        }
+        if (loser) {
+          const guess = guessStopped(winner, loser);
+          score.stopped.count++;
+          score.stopped.input += guess.input;
+          score.stopped.output += guess.output;
+          score.stopped.cost += guess.cost;
+        }
+      }
       for (const c of t.calls) {
-        score.modelMs += c.totalMs;
         score.tokens.input += c.usage?.promptTokens ?? 0;
         score.tokens.output += c.usage?.completionTokens ?? 0;
         score.cost += costOf(c.model, c.usage)?.total ?? 0;

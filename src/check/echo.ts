@@ -30,6 +30,10 @@ export type Verdict =
   /** It copied, or quoted nothing, but the wording may depend on what the tool said. */
   | "maybe"
   | "needed"
+  /** One of two tries of the same call. The other one answered first. */
+  | "stopped"
+  /** It broke off before it said anything. */
+  | "failed"
   /** The trace does not hold the messages, so there is nothing to compare. */
   | "no text";
 
@@ -140,6 +144,11 @@ function toolFailed(s: Span): boolean {
   return Boolean(r.error) || r.ok === false || r.success === false || /^(error|failed|failure)$/i.test(String(r.status ?? ""));
 }
 
+/** Two calls with the same words at the same time are two tries of one call. True for the one that was stopped. */
+const wasOutrun = (s: Span, steps: Span[]) =>
+  isModelCall(s) && s.failed && inputOf(s) !== undefined &&
+  steps.some((o) => o !== s && isModelCall(o) && !o.failed && o.start < s.end && s.start < o.end && inputOf(o) === inputOf(s));
+
 // ---------- the check ----------
 
 function judge(call: Span, before: Span[]): Pick<CheckedCall, "verdict" | "why" | "tools" | "copied" | "reply"> {
@@ -150,6 +159,7 @@ function judge(call: Span, before: Span[]): Pick<CheckedCall, "verdict" | "why" 
   const verdict = (v: Verdict, why: string, copied: Copied[] = []) => ({ verdict: v, why, tools, copied, reply });
 
   if (previous < 0) return verdict("first", "The first call of the run.");
+  if (call.failed && outputOf(call) === undefined) return verdict("failed", "This call broke off before it said anything.");
   if (!ran.length) return verdict("again", "The model was asked again with no tool in between.");
   if (ran.some(toolFailed)) return verdict("needed", `${tools.join(" and ")} failed, so the model had to react.`);
   if (calledTool) return verdict("needed", "The model went on to another tool.");
@@ -223,20 +233,22 @@ export function checkSpans(spans: Span[]): Report {
     steps.sort((a, b) => a.start - b.start);
     const agent = byId.get(agentId);
     runSeconds += agent ? agent.end - agent.start : Math.max(...steps.map((s) => s.end)) - steps[0].start;
-    steps.forEach((s, i) => {
-      if (!isModelCall(s)) return;
+    // A stopped try said nothing, so the rest of the run is judged as if it was never there.
+    const live = steps.filter((s) => !wasOutrun(s, steps));
+    const stopped = { verdict: "stopped" as const, why: "A second try of the same call answered first, so this one was stopped.", tools: [], copied: [], reply: "" };
+    for (const s of steps.filter(isModelCall)) {
       calls.push({
         id: s.id,
         agent: String((agent && pick(agent, "gen_ai.agent.name")) ?? pick(s, "gen_ai.agent.name") ?? "agent"),
         model: String(pick(s, "gen_ai.response.model", "gen_ai.request.model") ?? "unknown model"),
         start: s.start,
         seconds: s.end - s.start,
-        ...judge(s, steps.slice(0, i)),
+        ...(live.includes(s) ? judge(s, live.slice(0, live.indexOf(s))) : stopped),
         inputTokens: number(pick(s, "gen_ai.usage.input_tokens")),
         outputTokens: number(pick(s, "gen_ai.usage.output_tokens")),
         cost: number(pick(s, "gen_ai.cost.total_tokens", "gen_ai.usage.total_cost")),
       });
-    });
+    }
   }
   calls.sort((a, b) => a.start - b.start);
   const echoSeconds = calls.filter((c) => c.verdict === "echo" || c.verdict === "repeat").reduce((sum, c) => sum + c.seconds, 0);

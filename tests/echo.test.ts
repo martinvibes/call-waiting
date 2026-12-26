@@ -110,9 +110,42 @@ describe("a tool that said nothing new", () => {
   });
 });
 
+describe("two tries of the same call, side by side", () => {
+  const spans = () => run("He sent 45000 by mistake", [
+    { calls: "request_reversal", args: { credit_id: "C-7202" } },
+    { calls: "request_reversal", args: { credit_id: "C-7202" } },
+    { tool: "request_reversal", args: { credit_id: "C-7202" }, result: { reference: "RV-6295" } },
+    { says: "END We will return it. Ref RV-6295" },
+  ]);
+  /** Makes one of the first two calls the one that was stopped, with both running at the same time. */
+  const outrun = (list: Span[], loser: 1 | 2) => {
+    [list[1].start, list[1].end, list[2].start, list[2].end] = [0, 2, 1, 2];
+    list[loser].failed = true;
+    delete list[loser].data["gen_ai.output.messages"];
+    return list;
+  };
+
+  it("marks the one that was stopped, and judges the run as if it was never there", () => {
+    expect(checkSpans(outrun(spans(), 1)).calls.map((c) => c.verdict)).toEqual(["stopped", "first", "echo"]);
+    expect(checkSpans(outrun(spans(), 2)).calls.map((c) => c.verdict)).toEqual(["first", "stopped", "echo"]);
+  });
+  it("does not call it a second try when the calls were not at the same time", () => {
+    const list = outrun(spans(), 1);
+    [list[1].end, list[2].start] = [1, 1];
+    expect(checkSpans(list).calls.map((c) => c.verdict)).toEqual(["first", "again", "echo"]);
+  });
+});
+
 describe("other shapes", () => {
   it("does not judge a call made straight after another one, with no tool between", () => {
     expect(last(run("hi", [{ says: "Your PIN?" }, { says: "Hello." }])).verdict).toBe("again");
+  });
+  it("does not judge a call that broke off before it said anything", () => {
+    const spans = run("He sent 45000 by mistake", [{ calls: "request_reversal" }, { tool: "request_reversal", result: { reference: "RV-6295" } }, { says: "" }]);
+    const lost = spans.at(-1)!;
+    lost.failed = true;
+    delete lost.data["gen_ai.output.messages"];
+    expect(last(spans)).toMatchObject({ verdict: "failed", tools: ["request_reversal"], copied: [], reply: "" });
   });
   it("says so when the trace has no text to look at", () => {
     const spans = run("book it", [{ calls: "book" }, { tool: "book", result: { code: "K7" } }, { says: "Booked K7" }]);

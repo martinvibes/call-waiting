@@ -3,6 +3,7 @@
 // the moment the caller's words arrived.
 
 import type { Verdict } from "../check/echo";
+import type { Stuck } from "../lib/second-try";
 import type { VersionName } from "../versions";
 
 export type RecordedStep = {
@@ -21,6 +22,8 @@ export type RecordedStep = {
   tokensIn?: number;
   tokensOut?: number;
   cost?: number;
+  /** The call got stuck, so it was asked again. The try that did not win was stopped, and its price is an estimate. */
+  secondTry?: { from: number; why: Stuck; won: boolean; stoppedCost: number };
   /** The caller's screen as the model wrote it, blanks still in it. */
   prepared?: string;
 };

@@ -12,7 +12,7 @@ import type { Step } from "../src/lib/engine";
 import { gradeCase, type NgCase } from "../src/lib/grade-ng";
 import { redactSecrets } from "../src/lib/redact";
 import type { RecordedAnswer, RecordedCall, RecordedStep, Recordings } from "../src/report/recorded";
-import type { CallerRow, TurnRow } from "../src/report/score";
+import { guessStopped, modelSteps, type CallerRow, type TurnRow } from "../src/report/score";
 import { costOf } from "../src/trace/prices";
 
 const PRESS_AFTER_S = 2;
@@ -28,19 +28,31 @@ const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as 
 const secs = (ms: number) => Math.round(ms) / 1000;
 
 function stepsOf(turn: LoggedTurn): RecordedStep[] {
-  const checked: CheckedCall[] = checkSpans(readTrace(JSON.parse(readFileSync(`${traceDir}/${turn.trace}.json`, "utf8")))).calls;
+  const checked: CheckedCall[] = checkSpans(readTrace(JSON.parse(readFileSync(`${traceDir}/${turn.trace}.json`, "utf8")))).calls.filter((c) => c.verdict !== "stopped");
+  const waits = modelSteps(turn.calls);
   let model = 0;
   let tool = 0;
-  return turn.steps.map((s): RecordedStep => {
+  return turn.steps.map((s, i): RecordedStep => {
     const base = { from: secs(s.startMs), to: secs(s.endMs) };
+    if (s.kind === "system") {
+      // The agent gave up. The log keeps only calls that came back, so the lost one is taken from the trace.
+      const lost = checked[model++];
+      if (turn.outcome !== "fallback" || lost?.verdict !== "failed") throw new Error(`${turn.trace}: gave up, but the trace has no lost AI call`);
+      return { kind: "model", from: secs(turn.steps[i - 1].endMs), to: base.to, reason: turn.steps[i - 1].kind === "action" ? "after_action" : "after_lookup", verdict: "failed", copied: [] };
+    }
     if (s.kind === "model") {
-      const c = turn.calls[model];
+      const wait = waits[model];
       const seen = checked[model++];
-      if (!c || !seen) return { kind: "model", ...base };
+      if (!wait || !seen) throw new Error(`${turn.trace}: the log and the trace do not have the same AI calls`);
+      const { reason, winner: c, loser } = wait;
+      const second = [c, loser].find((x) => x?.reason === "second_try");
+      const secondFrom = second ? s.endMs - (second.stopped?.afterMs ?? second.totalMs) : s.startMs;
       return {
-        kind: "model", ...base, reason: c.reason, verdict: seen.verdict, copied: seen.copied.map((x) => x.value),
-        firstWord: c.ttftMs === null ? undefined : secs(c.ttftMs),
+        kind: "model", ...base, reason, verdict: seen.verdict, copied: seen.copied.map((x) => x.value),
+        // Counted from the start of the wait, also when the second try said it.
+        firstWord: c.ttftMs === null ? undefined : secs((second === c ? secondFrom - s.startMs : 0) + c.ttftMs),
         tokensIn: c.usage?.promptTokens, tokensOut: c.usage?.completionTokens, cost: costOf(c.model, c.usage)?.total,
+        secondTry: second?.stuck && loser ? { from: secs(secondFrom), why: second.stuck, won: second === c, stoppedCost: guessStopped(c, loser).cost } : undefined,
       };
     }
     if (s.kind === "lookup" || s.kind === "action") {
@@ -77,6 +89,10 @@ for (const dir of runDirs) {
       }
       clock += row.ms / 1000;
       answers.at(-1)!.screens.push({ at: secs(clock * 1000), kind: row.kind, text: row.reply });
+    }
+    // Nothing after the last screen matters to the caller.
+    for (const a of answers.filter((x) => x.ready === null)) {
+      for (const s of a.steps) s.to = Math.min(s.to, a.screens.at(-1)!.at);
     }
     const { version, question, round } = seen[0];
     const spec = cases.find((c) => c.id === question)!;

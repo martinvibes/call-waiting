@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import type { NgCase } from "../src/lib/grade-ng";
-import { judgeGate, percentile, scoreRun, type CallerRow, type TurnRow } from "../src/report/score";
+import { judgeGate, modelSteps, percentile, scoreRun, type CallerRow, type TurnRow } from "../src/report/score";
 
 const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { cases: NgCase[] };
 const readRows = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
@@ -42,6 +42,11 @@ for (const v of scores) {
   console.log(`  fallbacks              ${v.fallbacks}`);
   console.log(`  ready after            middle ${s(percentile(v.readyMs, 0.5))} s, slowest tenth from ${s(percentile(v.readyMs, 0.9))} s, slowest ${s(Math.max(...v.readyMs))} s`);
   console.log(`  model calls            ${v.modelCalls} for ${v.screens} screens; extra: ${Object.entries(v.extraCalls).map(([k, e]) => `${k} ${e.count} (${s(e.ms / e.count)} s each)`).join(", ") || "none"}`);
+  if (v.secondTries.count) {
+    const { count, won, slowStart, longThinking } = v.secondTries;
+    console.log(`  second tries           ${count}: ${slowStart} for no first word, ${longThinking} for long thinking. The second try answered first ${won} times`);
+    console.log(`  stopped calls          ${v.stopped.count}, about $${v.stopped.cost.toFixed(2)} more in all, $${(v.stopped.cost / v.screens).toFixed(4)} per screen (estimated, not counted below)`);
+  }
   if (v.extra.count) {
     const { count, ms, input, output, cost } = v.extra;
     console.log(`  extra calls            ${of(count, v.modelCalls)} model calls, ${s(ms)} of ${s(v.modelMs)} s of model time (${Math.round((100 * ms) / v.modelMs)}%)`);
@@ -54,20 +59,28 @@ for (const v of scores) {
   for (const f of v.safety) console.log(`  SAFETY ${f.question} round ${f.round}: ${f.what}`);
 }
 
-console.log("\nseconds until the answer was ready (+ = extra model call, * = after 7.5 s)");
+const nameWidth = Math.max(...scores.map((v) => v.version.length));
+console.log("\nseconds until the answer was ready (+ = extra model call, ^ = second try, * = after 7.5 s)");
 for (const c of cases) {
   for (const v of scores) {
     const mine = turns.filter((t) => t.version === v.version && t.question === c.id);
     if (!mine.length) continue;
-    const cells = mine.map((t) => `${t.outcome === "fallback" ? "none" : s(t.readyMs)}${"+".repeat(Math.max(0, t.calls.length - 1))}${t.outcome === "fallback" || t.readyMs > 7_500 ? "*" : ""}`);
-    console.log(`  ${c.id} ${v.version.padEnd(10)} ${cells.map((x) => x.padStart(6)).join(" ")}`);
+    const cells = mine.map((t) => {
+      const waits = modelSteps(t.calls);
+      const late = t.outcome === "fallback" || t.readyMs > 7_500;
+      return `${t.outcome === "fallback" ? "none" : s(t.readyMs)}${"+".repeat(Math.max(0, waits.length - 1))}${"^".repeat(waits.filter((w) => w.loser).length)}${late ? "*" : ""}`;
+    });
+    console.log(`  ${c.id} ${v.version.padEnd(nameWidth)} ${cells.map((x) => x.padStart(7)).join(" ")}`);
   }
 }
 
 console.log("\nwhat every late answer spent its time on");
 for (const t of turns.filter((t) => t.outcome === "answered" && t.readyMs > 7_500).sort((a, b) => a.version.localeCompare(b.version) || b.readyMs - a.readyMs)) {
-  const parts = t.calls.map((c) => `${c.reason} ${s(c.totalMs)} s (first word after ${c.ttftMs === null ? "?" : s(c.ttftMs)} s, ${c.usage?.reasoningTokens ?? "?"} thinking tokens)`);
-  console.log(`  ${t.version.padEnd(10)} ${t.question} round ${t.round}: ${s(t.readyMs)} s = ${parts.join(" + ")}  trace ${t.trace}`);
+  const parts = modelSteps(t.calls).map(({ reason, ms, winner: c, loser }) => {
+    const tried = loser ? `, ${c.reason === "second_try" ? "second" : "first"} of two tries` : "";
+    return `${reason} ${s(ms)} s (first word after ${c.ttftMs === null ? "?" : s(c.ttftMs)} s, ${c.usage?.reasoningTokens ?? "?"} thinking tokens${tried})`;
+  });
+  console.log(`  ${t.version.padEnd(nameWidth)} ${t.question} round ${t.round}: ${s(t.readyMs)} s = ${parts.join(" + ")}  trace ${t.trace}`);
 }
 
 if (scores.length === 1 && scores[0].version === "two-calls") {

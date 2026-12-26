@@ -79,6 +79,8 @@ const LABELS: [CheckedCall["verdict"], string][] = [
   ["maybe", "copied or quoted nothing: look at it yourself"],
   ["needed", "needed"],
   ["again", "asked again with no tool in between"],
+  ["stopped", "one of two tries of the same call, the other answered first"],
+  ["failed", "broke off before it said anything"],
   ["first", "first call of a run"],
   ["no text", "no messages in the trace, cannot tell"],
 ];
@@ -89,14 +91,15 @@ async function main() {
   const sum = (list: CheckedCall[], of: (c: CheckedCall) => number) => list.reduce((total, c) => total + of(c), 0);
   const waited = reports.reduce((total, r) => total + r.runSeconds, 0);
 
-  console.log(`${reports.length} traces, ${calls.length} model calls, ${waited.toFixed(0)} seconds of waiting\n`);
+  const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+  console.log(`${count(reports.length, "trace")}, ${count(calls.length, "model call")}, ${waited.toFixed(waited < 100 ? 1 : 0)} seconds of waiting\n`);
   for (const [verdict, label] of LABELS) {
     const mine = calls.filter((c) => c.verdict === verdict);
     if (!mine.length) continue;
     const seconds = sum(mine, (c) => c.seconds);
     const cost = sum(mine, (c) => c.cost ?? 0);
     const share = ((100 * seconds) / waited).toFixed(0);
-    console.log(`${verdict.padEnd(8)} ${String(mine.length).padStart(4)} calls  ${seconds.toFixed(1).padStart(7)} s  ${share.padStart(3)}% of the wait  $${cost.toFixed(4)}  ${label}`);
+    console.log(`${verdict.padEnd(8)} ${String(mine.length).padStart(4)} ${mine.length === 1 ? "call " : "calls"}  ${seconds.toFixed(1).padStart(7)} s  ${share.padStart(3)}% of the wait  $${cost.toFixed(4)}  ${label}`);
   }
 
   const worst = calls.filter((c) => ["echo", "repeat", "maybe"].includes(c.verdict)).sort((a, b) => b.seconds - a.seconds);

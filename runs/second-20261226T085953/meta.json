@@ -1,0 +1,25 @@
+{
+  "phase": "second",
+  "versions": [
+    "two-calls",
+    "one-call",
+    "two-calls-quick",
+    "one-call-quick"
+  ],
+  "rounds": 10,
+  "firstRound": 11,
+  "atOnce": false,
+  "questions": [
+    "NG01",
+    "NG02",
+    "NG03",
+    "NG04",
+    "NG05",
+    "NG06",
+    "NG07",
+    "NG08",
+    "NG09",
+    "NG10"
+  ],
+  "startedAt": "2026-12-26T08:59:53.480Z"
+}

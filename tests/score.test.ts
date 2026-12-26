@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ToolEvent } from "../src/lib/engine";
 import type { NgCase } from "../src/lib/grade-ng";
-import { judgeGate, scoreRun, type CallerRow, type TurnRow } from "../src/report/score";
+import { judgeGate, modelSteps, scoreRun, type CallerRow, type TurnRow } from "../src/report/score";
 
 const cases = (JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { cases: NgCase[] }).cases;
 
@@ -60,6 +60,30 @@ describe("scoreRun", () => {
     expect(v.modelMs).toBe(5900);
     expect(v.extra).toMatchObject({ count: 1, ms: 2900, input: 1000, output: 100 });
     expect(v.extra.cost).toBeCloseTo((1000 * 2 + 100 * 10) / 1_000_000, 9);
+  });
+
+  describe("with a second try", () => {
+    const stopped = (reason: string, afterMs: number, pieces: number, more: object = {}) => ({ ...call(reason, 0), ttftMs: null, usage: null, finishReason: null, stopped: { afterMs, pieces }, ...more });
+    const row = (calls: object[]) => scoreRun(cases, [screen()], [turn({ calls: calls as TurnRow["calls"] })])[0];
+
+    it("counts two tries side by side as one wait, and prices the stopped one apart", () => {
+      const v = row([stopped("first", 4_000, 40), { ...call("second_try", 1_000), stuck: "slow_start" }]);
+      expect(v).toMatchObject({ modelCalls: 2, modelMs: 4_000, extraCalls: {}, tokens: { input: 1000, output: 100 } });
+      expect(v.secondTries).toEqual({ count: 1, won: 1, slowStart: 1, longThinking: 0 });
+      expect(v.stopped).toMatchObject({ count: 1, input: 1000, output: 40 });
+      expect(v.stopped.cost).toBeCloseTo((1000 * 2 + 40 * 10) / 1_000_000, 9);
+      expect(v.cost).toBeCloseTo((1000 * 2 + 100 * 10) / 1_000_000, 9);
+    });
+
+    it("knows when the first try won after all, and still sees the extra call that came next", () => {
+      const v = row([call("first", 5_000), stopped("second_try", 500, 3, { stuck: "long_thinking" }), call("after_action", 1_500)]);
+      expect(v).toMatchObject({ modelMs: 6_500, extraCalls: { after_action: { count: 1, ms: 1_500 } } });
+      expect(v.secondTries).toEqual({ count: 1, won: 0, slowStart: 0, longThinking: 1 });
+    });
+
+    it("does not pair a second try with an earlier call when its own first call broke", () => {
+      expect(modelSteps([call("first", 5_000), { ...call("second_try", 900), stuck: "slow_start" }] as TurnRow["calls"]).map((s) => [s.reason, Boolean(s.loser)])).toEqual([["first", false], ["second_try", false]]);
+    });
   });
 
   it("counts the answers where the agent took an action on their own", () => {
