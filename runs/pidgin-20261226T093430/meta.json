@@ -1,0 +1,14 @@
+{
+  "phase": "pidgin",
+  "versions": [
+    "one-call-low",
+    "one-call-pidgin"
+  ],
+  "rounds": 40,
+  "firstRound": 31,
+  "atOnce": false,
+  "questions": [
+    "NG05"
+  ],
+  "startedAt": "2026-12-26T09:34:30.544Z"
+}

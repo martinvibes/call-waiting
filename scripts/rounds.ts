@@ -7,6 +7,7 @@
 //
 // Options: --case NG01,NG02   only these questions
 //          --first-round 6    number the rounds from here
+//          --first-port 4201  when another run is already using 4101 and up
 //          --at-once          trial only: ask every question at the same moment. Quick,
 //                             but the times mean nothing, so real runs cannot use it.
 
@@ -78,6 +79,7 @@ async function main() {
   const rounds = Number(option("rounds") ?? 1);
   const firstRound = Number(option("first-round") ?? 1);
   const wanted = option("case")?.split(",");
+  const firstPort = Number(option("first-port") ?? 4101);
   const atOnce = process.argv.includes("--at-once");
   if (atOnce && phase !== "trial") throw new Error("--at-once is for trials only: real runs time one question at a time");
 
@@ -91,7 +93,7 @@ async function main() {
   const meta = { phase, versions, rounds, firstRound, atOnce, questions: cases.map((c) => c.id), startedAt: started.toISOString() };
   writeFileSync(`${runDir}/meta.json`, JSON.stringify(meta, null, 2) + "\n");
 
-  const lines = await Promise.all(versions.map((v, i) => startLine(v as VersionName, 4101 + i, phase, runDir)));
+  const lines = await Promise.all(versions.map((v, i) => startLine(v as VersionName, firstPort + i, phase, runDir)));
   let stopped: string | null = null;
 
   const phone = async (line: Line, c: NgCase, round: number, now: string) => {

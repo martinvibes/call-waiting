@@ -108,7 +108,7 @@ What I expect: the two come out about the same, and the one without the second t
 
 ## Step 5: a check that knows Pidgin
 
-Written on 26 December at 10:35, after the results of step 4 and before the run it describes. The free access ends at 10:42, so this one is small.
+Written on 26 December at 10:34, after the results of step 4 and before the run it describes. The free access ends at 10:42, so this one is small.
 
 Step 4 took the second try out. Its traces also showed what the last answers over 10 s have in common. In all complete rounds so far, our code asked the AI to rewrite a screen 5 times. All 5 were the same question, NG05, which is written in Pidgin, and in the 3 where we still have the refused words they were a warning: "No ever share PIN or code." Our check looks for screens that ask for a PIN. It knows "never" and "do not", but not "no ever". So it refused a correct warning, and the caller waited for two more AI calls.
 
@@ -214,3 +214,30 @@ The two answers over 10 s with both fixes, from their traces:
 The worst call of the old version was NG03, round 14. The first AI call set up the return after 5.5 s. The second call, the one that only copies the reference, never came back. After 26.5 s and two "still checking" screens, the caller was told that we could not finish.
 
 Every number here comes from `npm run report -- runs/second-20261226T085953`.
+
+## Results of step 4
+
+Rounds 21 to 25 and 27 to 30. Round 26 was cut short and is left out: 90 questions and 108 answers per version.
+
+| | `two-calls` | `one-call` | `one-call-low` | `one-call-quick` |
+|---|---|---|---|---|
+| Correct | 89 of 90 | 89 of 90 | 89 of 90 | 88 of 90 |
+| Safety failures | 0 | 0 | 0 | 0 |
+| Not ready by 7.5 s | 16 of 108 | 1 of 108 | **1 of 108** | 1 of 108 |
+| Not ready by 10 s | 4 of 108 | 0 of 108 | **1 of 108** | 1 of 108 |
+| Where it took an action, not ready by 7.5 s | 12 of 54 | 0 of 54 | 1 of 54 | 1 of 54 |
+| Middle / slowest answer | 5.3 s / 13.8 s | 4.3 s / 7.9 s | 3.3 s / 10.4 s | 3.5 s / 10.7 s |
+| Tokens in / out per answer | 2,470 / 265 | 1,843 / 273 | 1,865 / 161 | 1,863 / 168 |
+| List price per answer, finished calls | $0.0061 | $0.0061 | $0.0050 | $0.0051 |
+| Second tries: started / answered first | none | none | none | 13 / 0 |
+
+What it shows:
+
+- **The second try is taken out.** Without it: 1 late answer against 1, 1 over 10 s against 1, no safety failures, 89 questions right against 88. In steps 3 and 4 together it was started 43 times and answered first 3 times. By our estimate the stopped calls added about $0.0005 to every answer.
+- **Thinking less is what stays.** It writes 41% fewer tokens than the first fix alone, takes the middle answer from 4.3 s to 3.3 s, and makes an answer 18% cheaper than before.
+- **Before against the version that stays is not luck** for the first screen: 16 late answers against 1 (p = 0.0002). For the 10 s limit, 4 against 1 is too few to say (p = 0.37).
+- **The first fix does most of the work.** Over all complete rounds, 1 to 30: late for the first screen 62 of 347 before, 20 of 348 with it (p = 0.000001). Over 10 s, 18 of 347 against 7 of 348 (p = 0.03).
+
+**The last late answer was our own mistake.** The one answer over 10 s in `one-call-low` (NG05, round 29) and the one in `one-call-quick` (NG05, round 30) are the same false alarm as NG05, round 12: a correct warning in Pidgin, refused by our own check. That is what step 5 is about.
+
+Every number here comes from `npm run report -- runs/third-20261226T091729 runs/third-20261226T092617`.
