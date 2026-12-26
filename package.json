@@ -4,7 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "An AI help line that was right every time and late too often. Sentry's traces showed why.",
+  "description": "An AI help line for basic phones that was usually right and often late. Sentry traces showed why.",
   "engines": {
     "node": ">=22.12"
   },
@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "serve": "tsx src/server.ts",
     "rounds": "tsx scripts/rounds.ts",
-    "report": "tsx scripts/report.ts"
+    "report": "tsx scripts/report.ts",
+    "check": "tsx scripts/check.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0"
