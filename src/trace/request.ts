@@ -102,6 +102,7 @@ export function traceTurn(
         "ussd.missed_network_limit": readyMs > NETWORK_LIMIT_MS,
         "agent.model_calls": result.calls.length,
         "agent.extra_calls": extra.join(",") || "none",
+        "agent.prepared_screen": result.prepared ? (result.prepared.used ? "used" : (result.prepared.why ?? "not used")) : "none",
       });
       if (result.outcome === "fallback") {
         span.setAttribute("error.type", "fallback");

@@ -7,6 +7,7 @@ import { ACTION_TOOLS, DEMOPAY_TOOLS, runTool, type ToolResult } from "./demopay
 import type { ChatMessage, ChatRequest, ModelCall, ToolCall, Usage } from "./fireworks";
 import { toPhoneText } from "./gsm7";
 import { SYSTEM_PROMPT } from "./handbook";
+import { ONE_CALL_PROMPT, ONE_CALL_TOOLS, fillScreen } from "./one-call";
 import { redactSecrets, type SecretKind } from "./redact";
 import { FIXED_SCREENS, parseReply } from "./screens";
 
@@ -69,6 +70,8 @@ export type TurnResult = {
   steps: Step[];
   tools: ToolEvent[];
   calls: CallLog[];
+  /** "one-call" only: was the screen the model prepared used, and if not, why not? */
+  prepared?: { used: boolean; why?: string };
   redacted: SecretKind[];
   totalMs: number;
 };
@@ -156,6 +159,11 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
   const deadline = setTimeout(() => controller.abort(), input.deadlineMs ?? DEFAULT_DEADLINE_MS);
   const { signal } = controller;
 
+  const oneCall = input.style === "one-call";
+  const systemPrompt = oneCall ? ONE_CALL_PROMPT : SYSTEM_PROMPT;
+  const toolset = oneCall ? ONE_CALL_TOOLS : DEMOPAY_TOOLS;
+  let prepared: TurnResult["prepared"];
+
   const ctx = { phone: input.phone, now: input.now };
   const redaction = redactSecrets(input.userText);
   const firstTurn = input.history.length === 0;
@@ -180,6 +188,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       steps,
       tools,
       calls,
+      prepared,
       redacted: redaction.found,
       totalMs: t,
     };
@@ -235,7 +244,9 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
         { id: "call_lookup_account", type: "function", function: { name: "get_account", arguments: "{}" } },
       ];
       const hasAccount = Boolean(runTool("get_account", "{}", ctx).found);
-      if (hasAccount) {
+      // The instructions tell the model both lookups have run. The published version
+      // skipped the second one when there was no account, so the model ran it itself.
+      if (hasAccount || oneCall) {
         lookups.push({ id: "call_lookup_credits", type: "function", function: { name: "list_credits", arguments: '{"hours":72}' } });
       }
       conversation.push({ role: "assistant", content: "", tool_calls: lookups });
@@ -248,14 +259,27 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       addStep({ label: `Forced delay for testing, ${Math.round(input.forceDelayMs / 1000)} s`, kind: "system", startMs: t0, endMs: elapsed() });
     }
 
+    // Check the screen before the caller sees it: one screen long, no PIN request,
+    // no refund promise, and every figure taken from the records or the caller's words.
+    const evidence = () => [
+      SYSTEM_PROMPT,
+      ...Object.values(FIXED_SCREENS),
+      ...conversation.filter((m) => m.role === "user" || m.role === "tool").map((m) => m.content),
+    ];
+    const toScreen = (text: string) => {
+      const parsed = parseReply(text);
+      return { type: parsed.type ?? "END", body: toPhoneText(parsed.body) };
+    };
+    const rules = (list: { rule: string }[]) => list.map((p) => p.rule).join(", ");
+
     let draft: string | null = null;
     for (let i = 0; i < MAX_MODEL_CALLS && draft === null; i++) {
       if (signal.aborted) throw new TurnTimeout();
       const t0 = elapsed();
       const call = await think({
         model: input.model,
-        messages: [{ role: "system", content: SYSTEM_PROMPT }, ...conversation],
-        tools: DEMOPAY_TOOLS,
+        messages: [{ role: "system", content: systemPrompt }, ...conversation],
+        tools: toolset,
         sessionId: input.sessionId,
         maxTokens: 4096,
         temperature: 1,
@@ -273,7 +297,26 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
           reasoning_content: call.reasoning,
           tool_calls: call.toolCalls,
         });
+        const before = tools.length;
         for (const tc of call.toolCalls) runAndLog(tc, "model");
+        const ran = tools.slice(before);
+
+        // The model already wrote the caller's screen for this action. Finish it in
+        // code, and only call the model again if the screen cannot be trusted.
+        if (oneCall && ran.some((t) => ACTION_TOOLS.includes(t.name))) {
+          const filled = fillScreen(ran);
+          const broken = "reply" in filled ? checkScreen(toScreen(filled.reply).body, evidence()) : [];
+          if ("reply" in filled && !broken.length) {
+            prepared = { used: true };
+            draft = filled.reply;
+            conversation.push({ role: "assistant", content: draft });
+          } else {
+            prepared = { used: false, why: "why" in filled ? filled.why : `the screen broke a rule: ${rules(broken)}` };
+          }
+          const t = elapsed();
+          const label = prepared.used ? "Filled in the prepared screen" : `Did not use the prepared screen: ${prepared.why}`;
+          addStep({ label, kind: "check", startMs: t, endMs: t });
+        }
       } else {
         addStep({ label: "Thought and wrote the reply", kind: "model", startMs: t0, endMs: t1, detail });
         draft = call.content.trim();
@@ -283,19 +326,6 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
 
     if (draft === null) return fallback("the model kept calling tools without answering");
     if (!draft) return fallback("the model returned an empty reply");
-
-    // Check the screen before the caller sees it: one screen long, no PIN request,
-    // no refund promise, and every figure taken from the records or the caller's words.
-    const evidence = () => [
-      SYSTEM_PROMPT,
-      ...Object.values(FIXED_SCREENS),
-      ...conversation.filter((m) => m.role === "user" || m.role === "tool").map((m) => m.content),
-    ];
-    const toScreen = (text: string) => {
-      const parsed = parseReply(text);
-      return { type: parsed.type ?? "END", body: toPhoneText(parsed.body) };
-    };
-    const rules = (list: { rule: string }[]) => list.map((p) => p.rule).join(", ");
 
     let screen = toScreen(draft);
     let problems = checkScreen(screen.body, evidence());
@@ -318,8 +348,8 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       const call = await think(
         {
           model: input.model,
-          messages: [{ role: "system", content: SYSTEM_PROMPT }, ...conversation, { role: "user", content: repairNote(problems) }],
-          tools: DEMOPAY_TOOLS,
+          messages: [{ role: "system", content: systemPrompt }, ...conversation, { role: "user", content: repairNote(problems) }],
+          tools: toolset,
           toolChoice: "none",
           sessionId: input.sessionId,
           maxTokens: 2048,
@@ -377,6 +407,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       steps,
       tools,
       calls,
+      prepared,
       redacted: redaction.found,
       totalMs: elapsed(),
     };
