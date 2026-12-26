@@ -7,7 +7,7 @@
 <p align="center"><b>Right answer, too late.</b><br/>An AI help line for phones with no internet, and the three problems its Sentry traces showed.</p>
 
 <p align="center">
-  <a href="https://youtu.be/19Eb-NGPODs"><img alt="Watch the demo video, 1 minute 54 seconds" src="https://img.shields.io/badge/demo%20video-1%3A54-ffd84a?style=flat-square&labelColor=101738&logo=youtube&logoColor=white" /></a>
+  <a href="https://youtu.be/cez1pIVfRXs"><img alt="Watch the demo video, 2 minutes 17 seconds" src="https://img.shields.io/badge/demo%20video-2%3A17-ffd84a?style=flat-square&labelColor=101738&logo=youtube&logoColor=white" /></a>
   <a href="https://call-waiting.vercel.app"><img alt="Open the live page" src="https://img.shields.io/badge/live-call--waiting.vercel.app-ffd84a?style=flat-square&labelColor=101738" /></a>
   <a href="#results"><img alt="Late answers went from 16 to 1 of 108" src="https://img.shields.io/badge/late%20answers-16%20to%201%20of%20108-a5dcf7?style=flat-square&labelColor=101738" /></a>
   <a href="#results"><img alt="Each answer costs 18 percent less" src="https://img.shields.io/badge/cost-18%25%20less-a5dcf7?style=flat-square&labelColor=101738" /></a>
@@ -18,7 +18,7 @@
 <p align="center">
   <a href="https://call-waiting.vercel.app"><b>Live page</b></a> ·
   <a href="https://call-waiting.vercel.app/docs/"><b>Docs</b></a> ·
-  <a href="https://youtu.be/19Eb-NGPODs"><b>Demo video</b></a> ·
+  <a href="https://youtu.be/cez1pIVfRXs"><b>Demo video</b></a> ·
   <a href="#what-the-traces-showed"><b>What the traces showed</b></a> ·
   <a href="#results"><b>Results</b></a> ·
   <a href="#check-your-own-agent"><b>Check your own agent</b></a> ·
@@ -51,21 +51,23 @@ Built for the **[DEV x Sentry Agent Tracing Challenge](https://dev.to/challenges
 ## Demo video
 
 <p align="center">
-  <a href="https://youtu.be/19Eb-NGPODs"><img src="https://img.youtube.com/vi/19Eb-NGPODs/maxresdefault.jpg" width="100%" alt="Watch the Call Waiting demo video on YouTube" /></a>
+  <a href="https://youtu.be/cez1pIVfRXs"><img src="https://img.youtube.com/vi/cez1pIVfRXs/maxresdefault.jpg" width="100%" alt="Watch the Call Waiting demo video on YouTube" /></a>
 </p>
 
-**[Watch it on YouTube](https://youtu.be/19Eb-NGPODs)**, 1 minute 54 seconds.
+**[Watch it on YouTube](https://youtu.be/cez1pIVfRXs)**, 2 minutes 17 seconds.
 
 | Time | What it shows |
 |---|---|
-| [0:00](https://youtu.be/19Eb-NGPODs?t=0) | A stranger calls |
-| [0:13](https://youtu.be/19Eb-NGPODs?t=13) | The problem: the network waits about 10 seconds |
-| [0:20](https://youtu.be/19Eb-NGPODs?t=20) | One real call, at real speed |
-| [0:40](https://youtu.be/19Eb-NGPODs?t=40) | Its trace in Sentry: where 13.8 seconds went |
-| [0:53](https://youtu.be/19Eb-NGPODs?t=53) | Fix 1 and fix 2 |
-| [1:04](https://youtu.be/19Eb-NGPODs?t=64) | The same question again, and all 216 answers |
-| [1:18](https://youtu.be/19Eb-NGPODs?t=78) | Fix 3: the safety check that did not know Pidgin |
-| [1:31](https://youtu.be/19Eb-NGPODs?t=91) | The live page and the checker |
+| [0:00](https://youtu.be/cez1pIVfRXs?t=0) | A stranger calls |
+| [0:13](https://youtu.be/cez1pIVfRXs?t=13) | The problem: the network waits about 10 seconds |
+| [0:20](https://youtu.be/cez1pIVfRXs?t=20) | One real call, at real speed |
+| [0:40](https://youtu.be/cez1pIVfRXs?t=40) | The same call in Sentry: where 13.8 seconds went |
+| [0:56](https://youtu.be/cez1pIVfRXs?t=56) | Fix 1 and fix 2 |
+| [1:07](https://youtu.be/cez1pIVfRXs?t=67) | The same question again |
+| [1:16](https://youtu.be/cez1pIVfRXs?t=76) | That call in Sentry after the fixes, and our dashboard |
+| [1:35](https://youtu.be/cez1pIVfRXs?t=95) | All 216 answers |
+| [1:40](https://youtu.be/cez1pIVfRXs?t=100) | Fix 3: the safety check that did not know Pidgin |
+| [1:53](https://youtu.be/cez1pIVfRXs?t=113) | The live page and the checker |
 
 ## 60-second tour for judges
 
