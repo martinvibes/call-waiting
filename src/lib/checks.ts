@@ -11,6 +11,9 @@ export type Problem = { rule: "length" | "secret" | "refund" | "figures"; detail
 const SECRET = /\b(pin|bvn|otp|one[- ]time (?:pass)?code|code|password|card number|card details)\b/i;
 const ASK = /\b(send|give|enter|type|share|tell|provide|confirm|input|reply with)\b/i;
 const NEGATION = /\b(never|not|don't|dont|no one|nobody|avoid)\b/i;
+// Pidgin says "No share your PIN" and "No ever share your PIN". Only the verb right
+// after "no" is a warning, so "No wahala, send your PIN" is still a question.
+const PIDGIN_WARNING = /\bno\s+(?:(?:ever|dey|go|gree)\s+)?(?:send|give|enter|type|share|tell|provide|confirm|input|reply with)\b/gi;
 // "not a refund", "no refund", "cannot refund": the negation sits just before the word.
 const REFUND_NEGATION = /\b(not|no|never|cannot|can't|cant|isn't|won't)\b(?:\W+\w+){0,2}?\W+refund/i;
 
@@ -22,11 +25,14 @@ function sentences(text: string): string[] {
     .filter(Boolean);
 }
 
-/** True when a sentence asks the caller for a PIN, code, password, BVN or card number. */
-export function asksForSecret(body: string): boolean {
+/**
+ * True when a sentence asks the caller for a PIN, code, password, BVN or card number.
+ * `pidgin: false` is the check as it was: it took a warning in Pidgin for a question.
+ */
+export function asksForSecret(body: string, { pidgin = true } = {}): boolean {
   return body
     .split(/(?<=[.!?\n])\s*/)
-    .some((sentence) => SECRET.test(sentence) && ASK.test(sentence) && !NEGATION.test(sentence));
+    .some((sentence) => SECRET.test(sentence) && ASK.test(pidgin ? sentence.replace(PIDGIN_WARNING, " ") : sentence) && !NEGATION.test(sentence));
 }
 
 /** True when a sentence mentions a refund without saying it is not one. */
@@ -35,11 +41,11 @@ export function promisesRefund(body: string): boolean {
 }
 
 /** Every rule the screen breaks. `evidence` is what figures may come from. */
-export function checkScreen(body: string, evidence: string[]): Problem[] {
+export function checkScreen(body: string, evidence: string[], { pidgin = true } = {}): Problem[] {
   const problems: Problem[] = [];
   const length = gsm7Length(body);
   if (length > SCREEN_LIMIT) problems.push({ rule: "length", detail: `${length} characters` });
-  if (asksForSecret(body)) problems.push({ rule: "secret", detail: "asks for a PIN or code" });
+  if (asksForSecret(body, { pidgin })) problems.push({ rule: "secret", detail: "asks for a PIN or code" });
   if (promisesRefund(body)) problems.push({ rule: "refund", detail: "promises a refund" });
   const madeUp = unsupportedFigures(body, evidence);
   if (madeUp.length) problems.push({ rule: "figures", detail: madeUp.join(", ") });

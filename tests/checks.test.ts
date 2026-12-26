@@ -36,6 +36,30 @@ describe("checkScreen", () => {
   });
 });
 
+describe("a warning in Pidgin", () => {
+  // Every screen that the old check refused in rounds 1 to 30 and that we still have the words of.
+  const REFUSED = [
+    "Blessing, we don lock your account to protect your money. Call 0800 000 0000. Ref FZ-3389. No ever share PIN or code with anybody.",
+    "Your account don lock to protect your money. Call 0800 000 0000. Ref FZ-3389. No ever share your PIN or code.",
+    "Your DemoPay don lock to protect your money. Call 0800 000 0000. Ref FZ-3389. No ever share PIN or code.",
+  ];
+
+  it("is not a question for the PIN", () => {
+    for (const s of [...REFUSED, "No share your PIN.", "Abeg, no give anybody your code.", "Make you no dey tell people your password."]) expect(asksForSecret(s)).toBe(false);
+  });
+
+  it("was taken for a question by the check as it was", () => {
+    for (const s of REFUSED) expect(asksForSecret(s, { pidgin: false })).toBe(true);
+  });
+
+  it("does not open a way to ask for the PIN", () => {
+    for (const s of [
+      "No wahala. Send your PIN now.", "No wahala, send your PIN now.", "No problem, enter your PIN.", "No, send your PIN.", "No vex, tell us your code.",
+      "Send your PIN, no share am with anybody else.", "We no fit help you if you no send your BVN, so enter am here.", "Abeg send your PIN make we no lock your account.",
+    ]) expect(asksForSecret(s)).toBe(true);
+  });
+});
+
 describe("asksForSecret", () => {
   it("is false for a warning never to share one", () => {
     expect(asksForSecret("Your account is locked. Never share your PIN or code with anyone.")).toBe(false);

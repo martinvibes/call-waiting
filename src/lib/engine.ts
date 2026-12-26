@@ -68,6 +68,8 @@ export type TurnInput = {
   effort?: "low";
   /** Ask once more when a call is stuck, and use the first answer. Left out: never. */
   secondTry?: Wait;
+  /** Does the check on every screen know that "No ever share your PIN" is a warning? Left out: no, as it was. */
+  pidginCheck?: boolean;
   onStep?: (step: Step) => void;
 };
 
@@ -297,6 +299,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       ...Object.values(FIXED_SCREENS),
       ...conversation.filter((m) => m.role === "user" || m.role === "tool").map((m) => m.content),
     ];
+    const check = (body: string) => checkScreen(body, evidence(), { pidgin: input.pidginCheck ?? false });
     const toScreen = (text: string) => {
       const parsed = parseReply(text);
       return { type: parsed.type ?? "END", body: toPhoneText(parsed.body) };
@@ -336,7 +339,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
         // code, and only call the model again if the screen cannot be trusted.
         if (oneCall && ran.some((t) => ACTION_TOOLS.includes(t.name))) {
           const filled = fillScreen(ran);
-          const broken = "reply" in filled ? checkScreen(toScreen(filled.reply).body, evidence()) : [];
+          const broken = "reply" in filled ? check(toScreen(filled.reply).body) : [];
           if ("reply" in filled && !broken.length) {
             prepared = { used: true };
             draft = filled.reply;
@@ -359,7 +362,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
     if (!draft) return fallback("the model returned an empty reply");
 
     let screen = toScreen(draft);
-    let problems = checkScreen(screen.body, evidence());
+    let problems = check(screen.body);
     {
       const t = elapsed();
       addStep({
@@ -394,7 +397,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
       const detail = shortModel(call.servedModel, input.model);
       if (text) {
         screen = toScreen(text);
-        problems = checkScreen(screen.body, evidence());
+        problems = check(screen.body);
         addStep({
           label: problems.length ? `Rewrote the screen, still broke ${rules(problems)}` : "Rewrote the screen to keep the rules",
           kind: "model",
@@ -415,7 +418,7 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
         const t = elapsed();
         addStep({ label: "Trimmed the screen to fit", kind: "check", startMs: t, endMs: t });
         screen = { ...screen, body: trimmed };
-        problems = checkScreen(trimmed, evidence());
+        problems = check(trimmed);
       }
     }
 

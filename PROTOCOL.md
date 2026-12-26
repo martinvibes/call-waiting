@@ -106,6 +106,23 @@ Otherwise it stays. The version this picks is the one the web page and the post 
 
 What I expect: the two come out about the same, and the one without the second try costs less.
 
+## Step 5: a check that knows Pidgin
+
+Written on 26 December at 10:35, after the results of step 4 and before the run it describes. The free access ends at 10:42, so this one is small.
+
+Step 4 took the second try out. Its traces also showed what the last answers over 10 s have in common. In all complete rounds so far, our code asked the AI to rewrite a screen 5 times. All 5 were the same question, NG05, which is written in Pidgin, and in the 3 where we still have the refused words they were a warning: "No ever share PIN or code." Our check looks for screens that ask for a PIN. It knows "never" and "do not", but not "no ever". So it refused a correct warning, and the caller waited for two more AI calls.
+
+**The change:** the check now takes "no", "no ever", "no dey", "no go" or "no gree" right before "share", "give", "tell" and so on as a warning. The word has to be right there, so "No wahala, send your PIN" is still refused. The unit tests hold the refused screens and eight sentences that do ask for a PIN.
+
+**The test:** only NG05, `one-call-low` against `one-call-pidgin` (the same version with the new check), both asked at the same moment, up to 40 rounds. If the free access ends first, only complete rounds count.
+
+It passes if, with the new check:
+
+- no screen is refused for asking for a PIN when it only warns
+- no screen that reaches the caller asks for a PIN. I read all of them myself, because the check cannot be its own judge
+
+What I expect: the old check refuses about 1 screen in 10, the new one none.
+
 ## Prediction (steps 1 and 2)
 
 On the saved run from 19 December, the first call alone took 3.8 to 5.7 s on two-call screens. Writing the screen in that call should add about half a second. So nearly all of those screens should be ready inside 7.5 s. Long answers that already use one call will not get faster.
@@ -133,6 +150,7 @@ All times are Lagos time on Saturday 26 December 2026.
 - **10:15, step 3 (rounds 11 to 20) finished, and the second fix did not pass.** The rule asked for fewer answers over 10 s than with the first fix alone. It was 2 of 120 against 2 of 120. The other two checks were fine. Data: `runs/second-20261226T085953`.
 - **10:15, the price of stopped calls was corrected.** The estimate counted every piece that arrived as one token. Six test calls (248 pieces, 1,061 tokens) showed that a piece holds about 4.3 tokens, so the report now uses that. It changes only the "stopped calls" lines.
 - **10:25, step 4 was stopped in round 26** by the provider's cap on use within five hours, on the very last question of that round. Round 26 is incomplete, so it does not count, and it is not repeated. The cap was lifted a minute later, before the free access ends, so rounds 27 to 30 run as planned. I had seen the scores of rounds 21 to 26 when I wrote this. Nothing about the versions or the rule has changed. Data: `runs/third-20261226T091729`, then a second folder.
+- **10:32, step 4 finished: the second try is taken out.** All four checks of its rule are met. Data: `runs/third-20261226T091729` (rounds 21 to 25) and `runs/third-20261226T092617` (rounds 27 to 30). Its results are further down.
 
 ## Results of steps 1 and 2
 
