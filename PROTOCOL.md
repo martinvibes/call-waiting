@@ -132,6 +132,7 @@ All times are Lagos time on Saturday 26 December 2026.
 - **06:28, one count was added after seeing the results:** late answers among only those where the agent took an action, because that is the part the fix changes. It is not one of the checks above.
 - **10:15, step 3 (rounds 11 to 20) finished, and the second fix did not pass.** The rule asked for fewer answers over 10 s than with the first fix alone. It was 2 of 120 against 2 of 120. The other two checks were fine. Data: `runs/second-20261226T085953`.
 - **10:15, the price of stopped calls was corrected.** The estimate counted every piece that arrived as one token. Six test calls (248 pieces, 1,061 tokens) showed that a piece holds about 4.3 tokens, so the report now uses that. It changes only the "stopped calls" lines.
+- **10:25, step 4 was stopped in round 26** by the provider's cap on use within five hours, on the very last question of that round. Round 26 is incomplete, so it does not count, and it is not repeated. The cap was lifted a minute later, before the free access ends, so rounds 27 to 30 run as planned. I had seen the scores of rounds 21 to 26 when I wrote this. Nothing about the versions or the rule has changed. Data: `runs/third-20261226T091729`, then a second folder.
 
 ## Results of steps 1 and 2
 
