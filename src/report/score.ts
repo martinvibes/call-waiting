@@ -57,6 +57,10 @@ export type Score = {
   modelCalls: number;
   /** Every model call after the first in a screen, by the reason it was made. */
   extraCalls: Record<string, { count: number; ms: number }>;
+  /** What those extra calls used, all together. */
+  extra: { count: number; ms: number; input: number; output: number; cost: number };
+  /** Time spent in every model call, all together. */
+  modelMs: number;
   tokens: { input: number; output: number };
   cost: number;
 };
@@ -82,7 +86,8 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
     const mine = turns.filter((t) => t.version === version);
     const score: Score = {
       version, questions: 0, passed: 0, failures: [], safety: [], screens: 0, firstScreen: 0, notReadyBy7_5: 0, notReadyBy10: 0,
-      lateWithExtraCalls7_5: 0, lateWithExtraCalls10: 0, withAction: { screens: 0, notReadyBy7_5: 0, readyMs: [] }, fallbacks: 0, readyMs: [], modelCalls: 0, extraCalls: {}, tokens: { input: 0, output: 0 }, cost: 0,
+      lateWithExtraCalls7_5: 0, lateWithExtraCalls10: 0, withAction: { screens: 0, notReadyBy7_5: 0, readyMs: [] }, fallbacks: 0, readyMs: [], modelCalls: 0, extraCalls: {},
+      extra: { count: 0, ms: 0, input: 0, output: 0, cost: 0 }, modelMs: 0, tokens: { input: 0, output: 0 }, cost: 0,
     };
 
     for (const session of new Set(rows.map((r) => r.session))) {
@@ -138,8 +143,14 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
         const sum = (score.extraCalls[c.reason] ??= { count: 0, ms: 0 });
         sum.count++;
         sum.ms += c.totalMs;
+        score.extra.count++;
+        score.extra.ms += c.totalMs;
+        score.extra.input += c.usage?.promptTokens ?? 0;
+        score.extra.output += c.usage?.completionTokens ?? 0;
+        score.extra.cost += costOf(c.model, c.usage)?.total ?? 0;
       }
       for (const c of t.calls) {
+        score.modelMs += c.totalMs;
         score.tokens.input += c.usage?.promptTokens ?? 0;
         score.tokens.output += c.usage?.completionTokens ?? 0;
         score.cost += costOf(c.model, c.usage)?.total ?? 0;

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && rolldown ../scripts/check.ts --platform node --format esm --file dist/check.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

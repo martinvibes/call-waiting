@@ -115,5 +115,7 @@ export function makeChecker() {
     input.value = await file.text();
     check(input.value);
   });
+  // The same check as one file, served next to this page.
+  byId("whole").textContent = `curl -O ${new URL("check.mjs", document.baseURI.split("#")[0])}\nnode check.mjs your-org/your-project`;
   void sample("slow", buttons[0]);
 }

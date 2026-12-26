@@ -57,6 +57,9 @@ describe("scoreRun", () => {
     expect(v.tokens).toEqual({ input: 2000, output: 200 });
     expect(v.cost).toBeCloseTo(2 * (1000 * 2 + 100 * 10) / 1_000_000, 9);
     expect(v.extraCalls).toEqual({ after_action: { count: 1, ms: 2900 } });
+    expect(v.modelMs).toBe(5900);
+    expect(v.extra).toMatchObject({ count: 1, ms: 2900, input: 1000, output: 100 });
+    expect(v.extra.cost).toBeCloseTo((1000 * 2 + 100 * 10) / 1_000_000, 9);
   });
 
   it("counts the answers where the agent took an action on their own", () => {

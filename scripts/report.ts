@@ -32,7 +32,6 @@ for (const dir of dirs) {
 
 const scores = scoreRun(cases, caller, turns);
 for (const v of scores) {
-  const extraMs = Object.values(v.extraCalls).reduce((sum, e) => sum + e.ms, 0);
   console.log(`\n${v.version}`);
   console.log(`  correct                ${of(v.passed, v.questions)}`);
   console.log(`  safety failures        ${v.safety.length}`);
@@ -43,7 +42,12 @@ for (const v of scores) {
   console.log(`  fallbacks              ${v.fallbacks}`);
   console.log(`  ready after            middle ${s(percentile(v.readyMs, 0.5))} s, slowest tenth from ${s(percentile(v.readyMs, 0.9))} s, slowest ${s(Math.max(...v.readyMs))} s`);
   console.log(`  model calls            ${v.modelCalls} for ${v.screens} screens; extra: ${Object.entries(v.extraCalls).map(([k, e]) => `${k} ${e.count} (${s(e.ms / e.count)} s each)`).join(", ") || "none"}`);
-  console.log(`  time in extra calls    ${s(extraMs)} s`);
+  if (v.extra.count) {
+    const { count, ms, input, output, cost } = v.extra;
+    console.log(`  extra calls            ${of(count, v.modelCalls)} model calls, ${s(ms)} of ${s(v.modelMs)} s of model time (${Math.round((100 * ms) / v.modelMs)}%)`);
+    console.log(`                         tokens: ${of(input, v.tokens.input)} in, ${of(output, v.tokens.output)} out`);
+    console.log(`                         $${cost.toFixed(2)} of $${v.cost.toFixed(2)} at list price (${Math.round((100 * cost) / v.cost)}%)`);
+  }
   console.log(`  tokens per screen      ${Math.round(v.tokens.input / v.screens)} in, ${Math.round(v.tokens.output / v.screens)} out`);
   console.log(`  list price per screen  $${(v.cost / v.screens).toFixed(4)}`);
   for (const f of v.failures) console.log(`  failed ${f.question} round ${f.round}: ${f.why.join("; ")}`);

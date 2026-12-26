@@ -173,6 +173,7 @@ td.late { font-weight: 700; white-space: nowrap; }
 .give { display: grid; gap: 1rem; align-content: start; }
 .give .field { flex: none; }
 .samples, .how { font-weight: 600; font-size: 0.9375rem; }
+.whole { margin-top: 0.75rem; }
 .sample-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: -0.5rem; }
 .sample-row button { background: var(--white); border: 2px solid var(--black); border-radius: 0.4rem; padding: 0.45rem 0.8rem; font-weight: 550; cursor: pointer; }
 .sample-row button[aria-pressed="true"] { background: var(--yellow); }

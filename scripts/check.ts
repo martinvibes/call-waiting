@@ -1,5 +1,6 @@
 // The echo checker, pointed at Sentry. It uses the Sentry command line tool you
 // are already signed in to, only reads, and sends nothing anywhere else.
+// The web page serves this same script as one file, check.mjs, for `node check.mjs`.
 //
 //   npm run check -- my-org/my-project                      the last 24 hours, up to 100 runs
 //   npm run check -- my-org/my-project --period 1h --query 'release:shop@2.1'
@@ -27,8 +28,14 @@ const limit = Number(option("limit") ?? 100);
 const LANES = 10;
 
 async function sentry(...params: string[]): Promise<unknown> {
-  const { stdout } = await run("sentry", [...params, "--json"], { maxBuffer: 200 * 1024 * 1024 });
-  return JSON.parse(stdout);
+  try {
+    const { stdout } = await run("sentry", [...params, "--json"], { maxBuffer: 200 * 1024 * 1024 });
+    return JSON.parse(stdout);
+  } catch (err) {
+    const { code, stderr } = err as { code?: string; stderr?: string };
+    if (code === "ENOENT") throw new Error("This needs Sentry's command line tool. Install it with: npm install -g sentry\nThen sign in with: sentry auth login");
+    throw new Error(stderr?.trim() || String(err));
+  }
 }
 
 async function download(project: string, trace: string): Promise<Span[]> {
@@ -41,7 +48,7 @@ async function download(project: string, trace: string): Promise<Span[]> {
 }
 
 async function load(): Promise<Span[][]> {
-  if (!args.length) throw new Error("Give a Sentry project (org/project), a trace (org/project/id) or saved files");
+  if (!args.length) throw new Error("Give a Sentry project (my-org/my-project), one trace (my-org/my-project/trace-id) or saved files (trace.json)");
   if (args.every((a) => a.endsWith(".json"))) return args.map((f) => readTrace(JSON.parse(readFileSync(f, "utf8"))));
   const [org, name, trace] = args[0].split("/");
   if (!org || !name) throw new Error(`${args[0]} is not org/project`);
