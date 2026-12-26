@@ -11,12 +11,13 @@
 
 import * as Sentry from "@sentry/node";
 import type { ChatMessage, ChatRequest, ModelCall } from "../lib/fireworks";
+import { Outrun, type Stuck } from "../lib/second-try";
 import { costOf, shortModelName } from "./prices";
 
 export const AGENT_NAME = "DemoPay help line";
 
 /** Why the agent called the model. Everything except "first" is an extra wait for the caller. */
-export type CallReason = "first" | "after_action" | "after_lookup" | "after_refusal" | "rewrite";
+export type CallReason = "first" | "after_action" | "after_lookup" | "after_refusal" | "rewrite" | "second_try";
 
 type Part =
   | { type: "text" | "reasoning"; content: string }
@@ -60,7 +61,7 @@ export function toSentryMessages(messages: ChatMessage[]): { role: string; parts
 /** One model call: tokens, cost, time to the first token, and why it was made. */
 export function traceChat(
   req: ChatRequest,
-  why: { index: number; reason: CallReason },
+  why: { index: number; reason: CallReason; stuck?: Stuck | null },
   call: () => Promise<ModelCall>,
 ): Promise<ModelCall> {
   const model = shortModelName(req.model);
@@ -81,10 +82,19 @@ export function traceChat(
         "gen_ai.input.messages": JSON.stringify(toSentryMessages(req.messages)),
         "agent.call.index": why.index,
         "agent.call.reason": why.reason,
+        ...(req.reasoningEffort ? { "gen_ai.request.reasoning.effort": req.reasoningEffort } : {}),
+        ...(why.stuck ? { "agent.call.first_try_was": why.stuck } : {}),
       },
     },
     async (span) => {
-      const result = await call();
+      const result = await call().catch((err) => {
+        // Stopped on purpose is not a failure, so it must not count as one.
+        if (req.signal?.reason instanceof Outrun) {
+          span.setAttribute("agent.call.stopped", "the other try answered first");
+          span.setStatus({ code: 2, message: "cancelled" });
+        }
+        throw err;
+      });
       const cost = costOf(req.model, result.usage);
       span.setAttributes({
         "gen_ai.response.model": shortModelName(result.servedModel || req.model),

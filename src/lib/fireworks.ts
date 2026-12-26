@@ -25,6 +25,8 @@ export type ChatRequest = {
   reasoningEffort?: string;
   responseFormat?: unknown;
   signal?: AbortSignal;
+  /** Told about every piece as it arrives. Stays here, it is not sent to the provider. */
+  onToken?: (kind: "thinking" | "answer") => void;
 };
 
 export type ChatOptions = {
@@ -153,6 +155,8 @@ export async function chatStream(req: ChatRequest, opts: ChatOptions): Promise<M
       const d = choice.delta ?? {};
       const got = Boolean(d.reasoning_content || d.content || (d.tool_calls && d.tool_calls.length));
       if (got && result.ttftMs === null) result.ttftMs = performance.now() - started;
+      if (d.reasoning_content) req.onToken?.("thinking");
+      if (d.content || d.tool_calls?.length) req.onToken?.("answer");
       if (d.reasoning_content) result.reasoning += d.reasoning_content;
       if (d.content) result.content += d.content;
       for (const t of d.tool_calls ?? []) {

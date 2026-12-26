@@ -55,7 +55,39 @@ If it misses, I may change it once, using trial runs, and rerun the whole of ste
 
 If step 2 finishes with time to spare, rounds 6 to 10 run as well, whatever rounds 1 to 5 showed. They are reported beside the first five.
 
-## Prediction
+## Step 3: what was still late
+
+Written on 26 December at 09:57, after the results of step 2 and before the run it describes. Two small tests came first. At 09:53, 30 single calls showed which thinking setting still gave good answers (not saved). At 09:56, a practice run of the two new versions (`runs/trial-20261226T085607`) checked that everything worked. It asked all its questions at once, so its times do not count. Nothing was changed after it.
+
+Step 2's fix passed its checks, but it did not change the number the title is about: 5 of 120 answers took over 10 s before it, and 5 of 120 after it. So I opened the Sentry traces of the 6 answers that were still late with the fix. None had a second call. In 2 of them the first word came after 22.7 s and 8.8 s. In the other 4 the model spent 387 to 888 tokens on thinking.
+
+The second fix aims at those two causes:
+
+1. **Think less.** The provider's own setting, `reasoning_effort: low`.
+2. **Ask again when stuck.** If no word has come after 3 s, or the model is still thinking after 4.5 s, the same question is asked once more. The first complete answer is used and the other call is stopped. Only that one answer is acted on, so no action can run twice.
+
+The two times were chosen from the 120 saved `one-call` answers, not from new runs.
+
+| Version | Calls | Thinking | Second try |
+|---|---|---|---|
+| `two-calls` | two when an action is needed | default | no |
+| `one-call` | one | default | no |
+| `two-calls-quick` | two when an action is needed | low | yes |
+| `one-call-quick` | one | low | yes |
+
+All four run on the normal-speed model, 10 rounds of the same 10 questions (numbered 11 to 20), all four asked at the same moment, one question at a time. That is about 120 answers for each version. `two-calls-quick` is there to show what the second fix does without the first one.
+
+`one-call-quick` counts as a better fix than `one-call` only if all of these are true, in these new rounds:
+
+- fewer answers over 10 s
+- no safety failure
+- it passes at most 2 fewer of the 100 questions
+
+Whatever it shows gets published, and nothing is tuned after the run starts. A call that is stopped gets no token count from the provider, so its cost is estimated from the size of the question and the pieces that had arrived, and shown separately.
+
+What I expect: at most 1 of 120 answers over 10 s with both fixes, and a lower price per answer, because thinking is most of what the model writes.
+
+## Prediction (steps 1 and 2)
 
 On the saved run from 19 December, the first call alone took 3.8 to 5.7 s on two-call screens. Writing the screen in that call should add about half a second. So nearly all of those screens should be ready inside 7.5 s. Long answers that already use one call will not get faster.
 

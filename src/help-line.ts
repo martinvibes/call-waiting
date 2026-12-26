@@ -34,7 +34,7 @@ export function helpLine(opts: {
   /** Our own record of every request and turn. Grading uses this, never Sentry. */
   log?: (entry: Record<string, unknown>) => void;
 }) {
-  const { model, style } = VERSIONS[opts.version];
+  const setup = VERSIONS[opts.version];
   const store = opts.store ?? new MemoryStore();
   const log = opts.log ?? (() => {});
   // For the test caller: stop cleanly when the usage limit is reached, or if costs run away.
@@ -60,7 +60,7 @@ export function helpLine(opts: {
     await tracePhoneRequest({ session, labels, arrived }, async (phone) => {
       const runTurn: RunTurn = (args) =>
         traceTurn(phone, args, (startedAt) =>
-          answerTurn({ ...args, model, llm: opts.llm, deadlineMs: JOB_DEADLINE_MS, style }).then((turn) => {
+          answerTurn({ ...args, ...setup, llm: opts.llm, deadlineMs: JOB_DEADLINE_MS }).then((turn) => {
             const readyMs = performance.now() - startedAt;
             for (const c of turn.calls) listCost += costOf(c.model, c.usage)?.total ?? 0;
             if (/HTTP 4(29|02)/.test(turn.reason ?? "")) limitReached = true;

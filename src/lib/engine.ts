@@ -10,6 +10,7 @@ import { SYSTEM_PROMPT } from "./handbook";
 import { ONE_CALL_PROMPT, ONE_CALL_TOOLS, fillScreen } from "./one-call";
 import { redactSecrets, type SecretKind } from "./redact";
 import { FIXED_SCREENS, parseReply } from "./screens";
+import { askWatched, Outrun, type Ask, type Stuck, type Wait } from "./second-try";
 
 export type LlmCaller = (req: ChatRequest) => Promise<ModelCall>;
 
@@ -34,6 +35,10 @@ export type CallLog = {
   totalMs: number;
   usage: Usage | null;
   finishReason: string | null;
+  /** On a second try: what was wrong with the first one. */
+  stuck?: Stuck;
+  /** This call was stopped because the other try answered first. The provider sends no token count for it. */
+  stopped?: { afterMs: number; pieces: number };
 };
 
 /**
@@ -59,6 +64,10 @@ export type TurnInput = {
   /** "pcm" when the caller chose Pidgin in the menu. */
   language?: "en" | "pcm";
   style?: ReplyStyle;
+  /** How long the model may think: the provider's setting. Left out: the default. */
+  effort?: "low";
+  /** Ask once more when a call is stuck, and use the first answer. Left out: never. */
+  secondTry?: Wait;
   onStep?: (step: Step) => void;
 };
 
@@ -217,18 +226,40 @@ export async function answerTurn(input: TurnInput): Promise<TurnResult> {
     else if (!calls.length) reason = "first";
     else if (actions.some((t) => t.result.error)) reason = "after_refusal";
     else if (actions.length) reason = "after_action";
-    const call = await traceChat(req, { index: calls.length + 1, reason }, () => input.llm(req));
-    calls.push({
-      purpose: rewrite ? "repair" : "think",
-      reason,
-      model: req.model,
-      servedModel: call.servedModel,
-      ttftMs: call.ttftMs,
-      totalMs: call.totalMs,
-      usage: call.usage,
-      finishReason: call.finishReason,
-    });
-    return call;
+    const ask: Ask = async (r, stuck) => {
+      const entry: CallLog = {
+        purpose: rewrite ? "repair" : "think",
+        reason: stuck ? "second_try" : reason,
+        model: r.model,
+        servedModel: "",
+        ttftMs: null,
+        totalMs: 0,
+        usage: null,
+        finishReason: null,
+        ...(stuck ? { stuck } : {}),
+      };
+      calls.push(entry);
+      const t0 = performance.now();
+      let pieces = 0;
+      const sent: ChatRequest = {
+        ...r,
+        onToken: (kind) => {
+          pieces++;
+          r.onToken?.(kind);
+        },
+      };
+      try {
+        const { servedModel, ttftMs, totalMs, usage, finishReason, ...rest } = await traceChat(sent, { index: calls.length, reason: entry.reason, stuck }, () => input.llm(sent));
+        Object.assign(entry, { servedModel, ttftMs, totalMs, usage, finishReason });
+        return { servedModel, ttftMs, totalMs, usage, finishReason, ...rest };
+      } catch (err) {
+        if (r.signal?.reason instanceof Outrun) entry.stopped = { afterMs: performance.now() - t0, pieces };
+        else calls.splice(calls.indexOf(entry), 1);
+        throw err;
+      }
+    };
+    const full: ChatRequest = { ...req, ...(input.effort ? { reasoningEffort: input.effort } : {}) };
+    return input.secondTry ? askWatched(full, ask, input.secondTry) : ask(full, null);
   };
 
   try {
