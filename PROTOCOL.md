@@ -130,8 +130,10 @@ All times are Lagos time on Saturday 26 December 2026.
 - **06:09, rounds 6 to 10 started** less than a second before rounds 1 to 5 were first scored. The rules above had already said they would run whatever the score. Between round 5 and round 6 the request handler moved from `src/server.ts` to `src/help-line.ts` so a test could reach it. The agent itself did not change. Data: `runs/extra-20261226T050921`.
 - **06:20, the three records were compared** (`npm run crosscheck`). For all 360 answers in rounds 1 to 10, our log and Sentry agree on every model call (485) and every token (918,226). The "answer ready" times differ by 5.1 ms at most.
 - **06:28, one count was added after seeing the results:** late answers among only those where the agent took an action, because that is the part the fix changes. It is not one of the checks above.
+- **10:15, step 3 (rounds 11 to 20) finished, and the second fix did not pass.** The rule asked for fewer answers over 10 s than with the first fix alone. It was 2 of 120 against 2 of 120. The other two checks were fine. Data: `runs/second-20261226T085953`.
+- **10:15, the price of stopped calls was corrected.** The estimate counted every piece that arrived as one token. Six test calls (248 pieces, 1,061 tokens) showed that a piece holds about 4.3 tokens, so the report now uses that. It changes only the "stopped calls" lines.
 
-## Results
+## Results of steps 1 and 2
 
 | | `two-calls` | `one-call` | `fast-model` |
 |---|---|---|---|
@@ -159,3 +161,37 @@ What the fix does not do:
 - **It does not remove the very slow answers.** Both versions at normal speed had 5 of 120 answers over 10 s. With the fix, none of the late ones used a second call: 2 waited for the provider's first word (22.7 s and 8.8 s) and 4 were the model thinking for too long (387 to 888 tokens).
 
 Every number here comes from `npm run report -- runs/compare-20261226T050224 runs/extra-20261226T050921`.
+
+## Results of step 3
+
+Rounds 11 to 20. This was a slower hour at the provider: the unchanged `two-calls` was late nearly twice as often as in rounds 1 to 10.
+
+| | `two-calls` | `two-calls-quick` | `one-call` | `one-call-quick` |
+|---|---|---|---|---|
+| Correct | 97 of 100 | 98 of 100 | 99 of 100 | 99 of 100 |
+| Safety failures | 0 | 0 | 0 | 0 |
+| Not ready by 10 s (the rule) | 9 of 119 | 5 of 120 | **2 of 120** | **2 of 120** |
+| Not ready by 7.5 s | 30 of 119 | 13 of 120 | 13 of 120 | 5 of 120 |
+| Never answered | 2 | 0 | 0 | 0 |
+| Middle / slowest answer | 5.9 s / 18.3 s | 4.5 s / 15.7 s | 4.3 s / 14.4 s | 3.7 s / 13.6 s |
+| Tokens in / out per answer | 2,440 / 260 | 2,386 / 150 | 1,843 / 282 | 1,862 / 166 |
+| List price per answer, finished calls | $0.0059 | $0.0046 | $0.0062 | $0.0051 |
+| Second tries: started / answered first | none | 32 / 8 | none | 30 / 3 |
+
+(`two-calls` has 119 answers, not 120: one caller got no answer to their first message, so there was no second message.)
+
+What it shows:
+
+- **The second fix does not pass.** It was meant to remove the answers over 10 s, and it did not.
+- **It does move the 7.5 s number**, from 13 to 5. That was not the rule, and a gap that size can still be luck (p = 0.08).
+- **The second try is the weak part.** It was started 30 times and answered first 3 times.
+- **Before against both fixes is not luck:** 30 late answers against 5 (p = 0.000003).
+
+The two answers over 10 s with both fixes, from their traces:
+
+- **NG04, round 14, 13.6 s.** All four versions waited 12.8 to 15.7 s for this question. The provider was stuck, and a second try went into the same queue.
+- **NG05, round 12, 10.6 s.** Our own mistake. The AI warned the caller in Pidgin: "No ever share PIN or code with anybody." Our check for screens that ask for a PIN does not know that phrase and took the warning for a question. It refused two screens in a row, which cost two more calls.
+
+The worst call of the old version was NG03, round 14. The first AI call set up the return after 5.5 s. The second call, the one that only copies the reference, never came back. After 26.5 s and two "still checking" screens, the caller was told that we could not finish.
+
+Every number here comes from `npm run report -- runs/second-20261226T085953`.

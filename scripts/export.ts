@@ -38,7 +38,9 @@ function stepsOf(turn: LoggedTurn): RecordedStep[] {
       // The agent gave up. The log keeps only calls that came back, so the lost one is taken from the trace.
       const lost = checked[model++];
       if (turn.outcome !== "fallback" || lost?.verdict !== "failed") throw new Error(`${turn.trace}: gave up, but the trace has no lost AI call`);
-      return { kind: "model", from: secs(turn.steps[i - 1].endMs), to: base.to, reason: turn.steps[i - 1].kind === "action" ? "after_action" : "after_lookup", verdict: "failed", copied: [] };
+      const before = turn.steps[i - 1];
+      const reason = before?.kind === "action" ? "after_action" : before?.kind === "lookup" ? "after_lookup" : "first";
+      return { kind: "model", from: secs(before?.endMs ?? 0), to: base.to, reason, verdict: "failed", copied: [] };
     }
     if (s.kind === "model") {
       const wait = waits[model];

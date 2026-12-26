@@ -70,8 +70,8 @@ describe("scoreRun", () => {
       const v = row([stopped("first", 4_000, 40), { ...call("second_try", 1_000), stuck: "slow_start" }]);
       expect(v).toMatchObject({ modelCalls: 2, modelMs: 4_000, extraCalls: {}, tokens: { input: 1000, output: 100 } });
       expect(v.secondTries).toEqual({ count: 1, won: 1, slowStart: 1, longThinking: 0 });
-      expect(v.stopped).toMatchObject({ count: 1, input: 1000, output: 40 });
-      expect(v.stopped.cost).toBeCloseTo((1000 * 2 + 40 * 10) / 1_000_000, 9);
+      expect(v.stopped).toMatchObject({ count: 1, input: 1000, output: 172 });
+      expect(v.stopped.cost).toBeCloseTo((1000 * 2 + 172 * 10) / 1_000_000, 9);
       expect(v.cost).toBeCloseTo((1000 * 2 + 100 * 10) / 1_000_000, 9);
     });
 

@@ -158,8 +158,8 @@ function judge(call: Span, before: Span[]): Pick<CheckedCall, "verdict" | "why" 
   const tools = ran.map(toolName);
   const verdict = (v: Verdict, why: string, copied: Copied[] = []) => ({ verdict: v, why, tools, copied, reply });
 
-  if (previous < 0) return verdict("first", "The first call of the run.");
   if (call.failed && outputOf(call) === undefined) return verdict("failed", "This call broke off before it said anything.");
+  if (previous < 0) return verdict("first", "The first call of the run.");
   if (!ran.length) return verdict("again", "The model was asked again with no tool in between.");
   if (ran.some(toolFailed)) return verdict("needed", `${tools.join(" and ")} failed, so the model had to react.`);
   if (calledTool) return verdict("needed", "The model went on to another tool.");

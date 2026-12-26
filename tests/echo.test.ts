@@ -132,7 +132,7 @@ describe("two tries of the same call, side by side", () => {
   it("does not call it a second try when the calls were not at the same time", () => {
     const list = outrun(spans(), 1);
     [list[1].end, list[2].start] = [1, 1];
-    expect(checkSpans(list).calls.map((c) => c.verdict)).toEqual(["first", "again", "echo"]);
+    expect(checkSpans(list).calls.map((c) => c.verdict)).toEqual(["failed", "again", "echo"]);
   });
 });
 
@@ -146,6 +146,12 @@ describe("other shapes", () => {
     lost.failed = true;
     delete lost.data["gen_ai.output.messages"];
     expect(last(spans)).toMatchObject({ verdict: "failed", tools: ["request_reversal"], copied: [], reply: "" });
+  });
+  it("says so too when it was the very first call", () => {
+    const spans = run("hi", [{ says: "" }]);
+    spans.at(-1)!.failed = true;
+    delete spans.at(-1)!.data["gen_ai.output.messages"];
+    expect(last(spans).verdict).toBe("failed");
   });
   it("says so when the trace has no text to look at", () => {
     const spans = run("book it", [{ calls: "book" }, { tool: "book", result: { code: "K7" } }, { says: "Booked K7" }]);

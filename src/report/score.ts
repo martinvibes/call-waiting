@@ -86,10 +86,13 @@ export function modelSteps(calls: CallLog[]): ModelStep[] {
   return steps;
 }
 
-/** What a stopped call probably used. It was sent the same question, and every piece that arrived is counted as one token. */
+/** The provider sends several tokens in one piece. Measured on 26 December: 6 calls, 248 pieces, 1,061 tokens. */
+export const TOKENS_PER_PIECE = 4.3;
+
+/** What a stopped call probably used: the same question, and the pieces of an answer that had arrived. */
 export function guessStopped(winner: CallLog, loser: CallLog): { input: number; output: number; cost: number } {
   const input = winner.usage?.promptTokens ?? 0;
-  const output = loser.stopped?.pieces ?? 0;
+  const output = Math.round((loser.stopped?.pieces ?? 0) * TOKENS_PER_PIECE);
   const cost = costOf(loser.model, { promptTokens: input, cachedTokens: 0, completionTokens: output, reasoningTokens: 0 })?.total ?? 0;
   return { input, output, cost };
 }
