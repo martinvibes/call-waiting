@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  <a href="https://call-waiting.vercel.app"><img src="docs/images/cover.png" width="100%" alt="The same question on two phones. Before: right answer, too late, 13.8 seconds. After: right answer, on time, 5.1 seconds." /></a>
+  <a href="https://call-waiting.vercel.app"><img src="docs/images/race.gif" width="100%" alt="The same recorded question on two phones. Before the fixes the answer is ready after 13.8 seconds. After them, 5.1 seconds." /></a>
 </p>
 
 A stranger calls: "I sent you N50,000 by mistake. Please send it back." Your phone has no internet. You dial a short code,
@@ -79,8 +79,6 @@ No login, no key, nothing to install.
 5. Got a Sentry trace of your own? Paste it there. It is checked inside your browser and sent nowhere.
 
 ## See it
-
-<p align="center"><img src="docs/images/race.gif" width="100%" alt="The same recorded question on two phones. Before the fixes the answer is ready after 13.8 seconds. After them, 5.1 seconds." /></p>
 
 <table>
   <tr>
@@ -223,10 +221,10 @@ tool had just returned? It compares words. It uses no AI, and it only reads.
 
 **One trace:** paste it into the [live page](https://call-waiting.vercel.app/#check).
 
-**A whole Sentry project**, with one file:
+**A whole Sentry project**, with one file and Sentry's own command line tool:
 
 ```sh
-npm install -g sentry && sentry auth login      # Sentry's own command line tool
+npm install -g sentry && sentry auth login
 curl -O https://call-waiting.vercel.app/check.mjs
 node check.mjs your-org/your-project
 ```
@@ -254,10 +252,14 @@ Needs Node 22.12 or newer. These commands need no keys and cost nothing.
 
 ```sh
 npm install
-npm test                                                                          # 209 tests
-npm run report -- runs/third-20261226T091729 runs/third-20261226T092617           # the first results table
-npm run report -- runs/pidgin-20261226T093430                                     # the second one
-cd site && npm install && npm run dev                                             # the page
+npm test
+
+# the two results tables, from the saved runs
+npm run report -- runs/third-20261226T091729 runs/third-20261226T092617
+npm run report -- runs/pidgin-20261226T093430
+
+# the page
+cd site && npm install && npm run dev
 ```
 
 To make new recordings you need your own Fireworks key. Put `SENTRY_DSN=...` in a file called `.env.local`, then:
