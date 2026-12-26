@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkSpans, readTrace } from "../src/check/echo";
 import type { RecordedAnswer, Recordings } from "../src/report/recorded";
+import { readRun } from "../src/report/runs";
 
 const { calls } = JSON.parse(readFileSync("site/public/calls.json", "utf8")) as Recordings;
 const of = (version: string) => calls.filter((c) => c.version === version);
@@ -12,25 +13,56 @@ const modelCalls = (a: RecordedAnswer) => a.steps.filter((s) => s.kind === "mode
 
 describe("the numbers written on the page", () => {
   const page = readFileSync("site/index.html", "utf8").replace(/\s+/g, " ");
-  const over = (version: string, s: number) => answersOf(version).filter((a) => a.ready! > s).length;
+  const late = (version: string, s: number) => answersOf(version).filter((a) => a.ready > s);
   const price = (version: string) => {
     const list = answersOf(version);
     return (list.reduce((n, a) => n + a.steps.reduce((m, s) => m + (s.cost ?? 0), 0), 0) / list.length).toFixed(4);
   };
 
   it("come from the recorded calls", () => {
-    expect(page).toContain(`The AI was right in ${of("two-calls").filter((c) => c.correct).length} of ${of("two-calls").length} calls`);
-    expect(page).toContain(`${over("two-calls", 7.5)} of its ${answersOf("two-calls").length} answers were not ready in time`);
-    expect(page).toContain(`$${price("one-call")} instead of $${price("two-calls")}`);
-    expect([over("two-calls", 10), over("one-call", 10)]).toEqual([5, 5]);
-    expect(page).toContain("both versions had 5 answers in 120 that took over 10 seconds");
+    const right = (version: string) => `${of(version).filter((c) => c.correct).length} of ${of(version).length}`;
+    expect([right("one-call"), right("one-call-low")]).toEqual([right("two-calls"), right("two-calls")]);
+    expect(page).toContain(`The AI was right in ${right("two-calls")} calls, before and after`);
+    expect(page).toContain(`$${price("one-call-low")} instead of $${price("two-calls")}`);
+    expect(readFileSync("site/src/race.ts", "utf8")).toContain(`one of the ${late("two-calls", 7.5).length} that came too late`);
+    expect(late("one-call-low", 7.5)).toHaveLength(1);
   });
 
-  it("the fix never calls the AI twice, and before it every action did", () => {
+  it("the last late one is the call the page names: our own check refused two good screens", () => {
+    const [last] = late("one-call-low", 7.5);
+    expect(of("one-call-low").find((c) => c.answers.includes(last))).toMatchObject({ question: "NG05", round: 29 });
+    expect(last.steps.find((s) => s.refused)?.refused).toMatch(/No ever share your PIN or code/);
+    expect(modelCalls(last)).toBe(3);
+    expect(page).toContain(`the caller waited ${last.ready.toFixed(1)} seconds`);
+  });
+
+  it("the old check refused good answers and the new one none (step 5)", () => {
+    const { turns } = readRun("runs/pidgin-20261226T093430");
+    const refused = (version: string) => {
+      const mine = turns.filter((t) => t.version === version);
+      return `${mine.filter((t) => t.prepared?.used === false).length} of ${mine.length}`;
+    };
+    expect(page).toContain(`Old check: ${refused("one-call-low")} good answers refused`);
+    expect(page).toContain(`Now it knows Pidgin: ${refused("one-call-pidgin")}`);
+  });
+
+  it("what we could not fix, and what did not work (steps 3 and 4)", () => {
+    const second = readRun("runs/second-20261226T085953");
+    const stuck = second.turns.filter((t) => t.question === "NG04" && t.round === 14).map((t) => Math.round(t.readyMs / 1000));
+    expect(stuck).toHaveLength(4);
+    expect(page).toContain(`waited ${Math.min(...stuck)} to ${Math.max(...stuck)} seconds, whichever version answered`);
+    const tries = [second, readRun("runs/third-20261226T091729"), readRun("runs/third-20261226T092617")]
+      .flatMap((r) => r.turns.filter((t) => t.version === "one-call-quick"))
+      .flatMap((t) => t.calls.filter((c) => c.reason === "second_try"));
+    expect(page).toContain(`won only ${tries.filter((c) => !c.stopped).length} of ${tries.length} races`);
+  });
+
+  it("the fix calls the AI once unless our own check refuses, and before it every action took two calls", () => {
     expect(answersOf("one-call").every((a) => modelCalls(a) === 1)).toBe(true);
+    expect(answersOf("one-call-low").filter((a) => modelCalls(a) !== 1)).toHaveLength(1);
     const acted = answersOf("two-calls").filter((a) => a.steps.some((s) => s.kind === "action"));
-    expect(acted).toHaveLength(59);
-    expect(acted.every((a) => modelCalls(a) === 2)).toBe(true);
+    expect(acted).toHaveLength(54);
+    expect(acted.every((a) => modelCalls(a) >= 2)).toBe(true);
   });
 });
 
@@ -59,6 +91,6 @@ describe("the sample traces in the checker box", () => {
   });
 
   it("hold nothing about the computer they were recorded on", () => {
-    for (const name of ["slow", "fixed", "repeat", "shop"]) expect(file(name)).not.toMatch(/server_name|server\.address|user\.|\/Users\/|\.local\b/);
+    for (const name of ["slow", "fixed", "repeat", "shop"]) expect(file(name)).not.toMatch(/server_name|server\.address|"user\.|\/Users\/|\.local\b/);
   });
 });

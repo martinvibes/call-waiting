@@ -1,230 +1,185 @@
-// The two phones and the two black stripes. Everything on screen is worked out
-// from the recording and one number: the seconds since the caller pressed send.
+// The stage: one recorded call on two phones, each under its own sky. Everything
+// on it is worked out from the recording and one number: the seconds since the
+// caller pressed send.
 
 import type { RecordedAnswer, RecordedCall, Recordings } from "../../src/report/recorded";
 import type { VersionName } from "../../src/versions";
 import { byId, el, secs } from "./dom";
+import { makeInside } from "./inside";
+import { ABOUT, NAMES, type Pick } from "./names";
 import { makePhone } from "./phone";
-import { HOLD_S, LIMIT_S, bare, blocksAt, copyCall, listOf, phoneAt, seenAt, stepsInWords, wasHeld, whySlower } from "./play";
+import { bare, blocksAt, inShort, phoneAt, seenAt, whySlower } from "./play";
+import { skyAt } from "./sky";
 
-export type Pick = { question: string; part: number; round: number; rival: VersionName };
+/** "Next caller" goes through all ten, always in the round the page opens with. */
+const ORDER = ["NG03", "NG02", "NG09", "NG06", "NG10", "NG05", "NG01", "NG04", "NG07", "NG08"];
+const BEST: VersionName = "one-call-low";
+const FIRST: Pick = { question: "NG03", part: 0, round: 28, rival: BEST };
 
-const CALLERS: Record<string, string> = {
-  NG01: "Told N45,000 was sent. Nothing came",
-  NG02: "Told N45,000 was sent. It was",
-  NG03: "Told N50,000 was sent. N5,000 came",
-  NG04: "Told money was sent. Still pending",
-  NG05: "Already gave away a one-time code",
-  NG06: "Types their PIN",
-  NG07: "Number has no account",
-  NG08: "Asks for a loan",
-  NG09: "Reports a scam number",
-  NG10: "Two payments of the same amount",
-};
-export const callerName = (question: string) => CALLERS[question] ?? question;
-
-const NAMES: Record<VersionName, { name: string; subject: string; note: string }> = {
-  "two-calls": { name: "Before", subject: "The old version", note: "often calls the AI twice" },
-  "one-call": { name: "After the fix", subject: "The fix", note: "calls the AI once" },
-  "fast-model": { name: "Faster AI", subject: "The faster AI", note: "often twice, 2.5× the price" },
-};
 /** How long the caller's finger stays on the key, in seconds. */
 const PRESS_S = 0.5;
+/** Time to read what the caller typed while the sun comes up. It is not part of the wait. */
+const READ_MS = 1500;
+
+const SIDES = ["before", "after"] as const;
 
 export function makeRace(data: Recordings) {
   const find = (version: VersionName, p: Pick) => data.calls.find((c) => c.version === version && c.question === p.question && c.round === p.round) as RecordedCall;
   const parts = new Map(data.questions.map((q) => [q.id, Math.max(...data.calls.filter((c) => c.question === q.id).map((c) => c.answers.length))]));
-  const rounds = [...new Set(data.calls.map((c) => c.round))].sort((a, b) => a - b);
+  const rounds = new Set(data.calls.map((c) => c.round));
+  const versions = new Set<string>(data.calls.map((c) => c.version));
 
-  // ---------- the pieces of the page ----------
-  const caller = byId<HTMLSelectElement>("caller");
-  const round = byId<HTMLSelectElement>("round");
-  const rival = byId<HTMLSelectElement>("rival");
+  // ---------- the pieces of the stage ----------
+  const stage = byId("stage");
   const play = byId<HTMLButtonElement>("play");
+  const playName = byId("play-name");
   const skip = byId<HTMLButtonElement>("skip");
-  const result = byId("result");
-  for (const q of data.questions) {
-    for (let part = 0; part < parts.get(q.id)!; part++) {
-      const which = parts.get(q.id)! > 1 ? ["first message", "second message"][part] : "";
-      caller.append(el("option", { text: which ? `${callerName(q.id)} (${which})` : callerName(q.id), attrs: { value: `${q.id}.${part}` } }));
-    }
-  }
-  for (const r of rounds) round.append(el("option", { text: `${r} of ${rounds.length}`, attrs: { value: String(r) } }));
-
-  const phones = { before: makePhone("before"), after: makePhone("after") };
-  byId("phones").append(phones.before.root, phones.after.root);
-
-  const makeStripe = (side: string) => {
-    const name = el("span", { class: "stripe-name" });
-    const lane = el("div", { class: "lane" });
-    const time = el("span", { class: "stripe-time" });
-    return { name, lane, time, root: el("div", { class: "stripe", attrs: { "data-side": side } }, el("div", { class: "wrap grid" }, name, lane, time)) };
-  };
-  const stripes = { before: makeStripe("before"), after: makeStripe("after") };
-  const mark = (cls: string, at: string, what: string) => el("span", { class: `mark ${cls}` }, el("strong", { text: at }), el("span", { text: what }));
-  const body = byId("stripes");
-  body.append(
-    stripes.before.root,
-    stripes.after.root,
-    el("div", { class: "wrap grid marks" }, el("span", { class: "stripe-name" }), el("div", { class: "lane" }, mark("hold", "7.5 s", "holding screen"), mark("limit", "10 s", "network limit"))),
-  );
-
-  // The first call on the page is a slow one, so the page says so.
-  const waits = data.calls.filter((c) => c.version === "two-calls").flatMap((c) => c.answers.map((a) => a.ready ?? seenAt(a)));
-  const usual = secs(waits.sort((a, b) => a - b)[Math.ceil(waits.length / 2) - 1]);
   const note = byId("note");
-  note.textContent = `A recorded call at its real speed. We start with a slow one: half of the old answers were ready within ${usual}.`;
+  const result = byId("result");
+  const drawInside = makeInside();
+
+  const makeHalf = (side: (typeof SIDES)[number]) => {
+    const phone = makePhone();
+    const clock = el("p", { class: "clock", attrs: { "aria-hidden": "true" } });
+    const name = el("h2");
+    const said = el("p");
+    const stars = el("div", { class: "stars" });
+    const root = el(
+      "section",
+      { class: "half", attrs: { "data-side": side } },
+      el("div", { class: "sky", attrs: { "aria-hidden": "true" } }, stars, el("div", { class: "sun" })),
+      clock,
+      phone.root,
+      el("div", { class: "said" }, name, said),
+    );
+    return { root, phone, clock, name, said };
+  };
+  const halves = { before: makeHalf("before"), after: makeHalf("after") };
+  byId("halves").append(halves.before.root, halves.after.root);
 
   // ---------- drawing ----------
-  let picked: Pick = { question: "NG03", part: 0, round: 4, rival: "one-call" };
+  let picked = FIRST;
   let pair: { before: RecordedAnswer; after: RecordedAnswer };
-  let scale = 12;
   let frame = 0;
+  let ended = false;
 
-  function drawStripe(side: "before" | "after", a: RecordedAnswer, t: number) {
-    const s = stripes[side];
-    const blocks = blocksAt(a, t);
-    blocks.forEach((b, i) => {
-      let node = s.lane.children[i] as HTMLElement | undefined;
-      if (!node) {
-        node = el("div", { class: "block" }, el("span", { class: "long" }), el("span", { class: "mid", text: "Only copied" }), el("span", { class: "short" }));
-        s.lane.append(node);
-      }
-      node.classList.toggle("copy", b.copy);
-      node.style.left = `${(100 * b.from) / scale}%`;
-      node.style.width = `${(100 * (b.to - b.from)) / scale}%`;
-      node.children[0].textContent = b.copy ? `AI call ${b.n}: only copied` : `AI call ${b.n}`;
-      node.children[2].textContent = String(b.n);
-    });
-    while (s.lane.children.length > blocks.length) s.lane.lastElementChild!.remove();
-    s.time.textContent = secs(Math.min(t, seenAt(a)));
-    s.root.classList.toggle("done", t >= seenAt(a));
+  function paint(side: (typeof SIDES)[number], t: number) {
+    const { root, clock } = halves[side];
+    const s = skyAt(t);
+    root.style.setProperty("--sky", s.sky);
+    root.style.setProperty("--sun", s.sun);
+    root.style.setProperty("--sink", s.sink.toFixed(4));
+    root.style.setProperty("--night", s.night.toFixed(3));
+    root.classList.toggle("dark", s.night > 0.4);
+    clock.textContent = t.toFixed(1);
   }
+
+  const say = (side: (typeof SIDES)[number], words: string, again = false) => {
+    const { said } = halves[side];
+    if (said.textContent !== words) said.textContent = words;
+    said.classList.toggle("again", again);
+  };
 
   const end = () => Math.max(seenAt(pair.before), seenAt(pair.after));
 
-  function draw(t: number) {
-    for (const side of ["before", "after"] as const) {
+  function draw(t: number, calm = false) {
+    for (const side of SIDES) {
       const a = pair[side];
-      phones[side].show(phoneAt(a, t), a.pressed.some((p) => t >= p && t < p + PRESS_S));
-      drawStripe(side, a, t);
+      const until = Math.min(t, seenAt(a));
+      paint(side, calm && until < seenAt(a) ? Math.floor(until) : until);
+      halves[side].phone.show(phoneAt(a, t), a.pressed.some((p) => t >= p && t < p + PRESS_S));
+      halves[side].root.classList.toggle("answered", t >= seenAt(a));
+      const now = blocksAt(a, t).at(-1);
+      if (t >= seenAt(a)) say(side, inShort(a));
+      else say(side, now && now.n > 1 ? "Asking the AI again" : "Asking the AI", Boolean(now?.copy));
     }
-  }
-
-  function tell() {
-    const { before, after } = pair;
-    const one = (a: RecordedAnswer) => `on the phone after ${secs(seenAt(a))}${wasHeld(a) ? ", behind a holding screen" : ", on the first screen"}`;
-    const copy = copyCall(before);
-    const lines = [`Before: ${one(before)}. ${NAMES[picked.rival].name}: ${one(after)}.`];
-    if (copy) lines.push(copy.copied.length ? `The second AI call took ${secs(copy.seconds)}, and all it added was copied: ${listOf(copy.copied)}.` : `The second AI call took ${secs(copy.seconds)} and had nothing new to say.`);
-    const lost = whySlower(before, after);
-    if (lost) lines.push(`${NAMES[picked.rival].subject} was slower here. ${lost}`);
-    result.textContent = lines.join(" ");
-  }
-
-  function ledger(version: VersionName, a: RecordedAnswer, trace: string) {
-    const { name } = NAMES[version];
-    const list = el("ol");
-    for (const s of stepsInWords(a)) {
-      const item = el("li", { class: `${s.who}${s.copy ? " copy" : ""}` }, el("p", { text: s.text }), el("span", { class: "took", text: s.seconds < 0.05 ? "no wait" : secs(s.seconds) }));
-      if (s.prepared) {
-        const shown = el("p", { class: "blanks" });
-        for (const bit of s.prepared.split(/(\{\w+\})/)) shown.append(/^\{\w+\}$/.test(bit) ? el("mark", { text: bit === "{REF}" ? "reference" : "hours" }) : bit);
-        item.append(shown);
-      }
-      list.append(item);
-    }
-    const total = el("p", { class: "total" }, el("span", { text: "Answer ready after" }), el("strong", { text: secs(a.ready ?? seenAt(a)) }));
-    return el("article", { attrs: { "data-version": version } }, el("h3", { text: name }), list, total, el("p", { class: "trace", text: `Sentry trace ${trace}` }));
-  }
-
-  function inside() {
-    const { before, after } = pair;
-    byId("inside-intro").textContent = `The caller typed: “${before.say}”. These are the steps in the two Sentry traces, with how long each one kept the caller waiting.`;
-    byId("ledgers").replaceChildren(ledger("two-calls", before, before.trace), ledger(picked.rival, after, after.trace));
   }
 
   // ---------- picking and playing ----------
-  function stop() {
+  const lastScreen = (version: VersionName) => (picked.part ? bare(find(version, picked).answers[0].screens.at(-1)!.text) : undefined);
+
+  /** Noon, with the caller's words typed and not sent yet. */
+  function noon(state: "rest" | "run") {
     cancelAnimationFrame(frame);
-    frame = 0;
-    play.textContent = "Play this call";
-    skip.hidden = true;
-    note.hidden = false;
+    stage.dataset.state = state;
+    ended = false;
+    for (const side of SIDES) {
+      paint(side, 0);
+      halves[side].root.classList.remove("answered");
+      halves[side].phone.typed(pair[side].say, lastScreen(side === "before" ? "two-calls" : picked.rival));
+    }
+    say("before", ABOUT["two-calls"]);
+    say("after", ABOUT[picked.rival]);
   }
 
-  /** Shows the call as it ended. */
   function finish() {
-    stop();
+    cancelAnimationFrame(frame);
     draw(end());
-    tell();
-  }
-
-  function pick(next: Partial<Pick>) {
-    picked = { ...picked, ...next };
-    const before = find("two-calls", picked);
-    const after = find(picked.rival, picked);
-    pair = { before: before.answers[picked.part], after: after.answers[picked.part] };
-    scale = Math.max(12, Math.ceil(end() + 0.5));
-    caller.value = `${picked.question}.${picked.part}`;
-    round.value = String(picked.round);
-    rival.value = picked.rival;
-    phones.before.title(NAMES["two-calls"].name, NAMES["two-calls"].note);
-    phones.after.title(NAMES[picked.rival].name, NAMES[picked.rival].note);
-    stripes.before.name.textContent = NAMES["two-calls"].name;
-    stripes.after.name.textContent = NAMES[picked.rival].name;
-    body.style.setProperty("--hold", `${(100 * HOLD_S) / scale}%`);
-    body.style.setProperty("--limit", `${(100 * LIMIT_S) / scale}%`);
-    inside();
-    finish();
-    history.replaceState(null, "", `#call=${picked.question}.${picked.part + 1}.${picked.round}${picked.rival === "one-call" ? "" : `.${picked.rival}`}`);
+    ended = true;
+    const lost = whySlower(pair.before, pair.after);
+    if (lost) say("after", `Slower this time. ${lost}`);
+    stage.dataset.state = "done";
+    playName.textContent = "Next caller";
+    skip.textContent = "Play again";
+    skip.hidden = false;
+    result.textContent = SIDES.map((side) => `${halves[side].name.textContent}: answered after ${secs(seenAt(pair[side]))}. ${halves[side].said.textContent}`).join(" ");
   }
 
   function start() {
-    stop();
+    noon("run");
     result.textContent = "";
-    play.textContent = "Start again";
-    skip.hidden = false;
     note.hidden = true;
-    const last = (version: VersionName) => (picked.part ? bare(find(version, picked).answers[0].screens.at(-1)!.text) : undefined);
-    phones.before.typed(pair.before.say, last("two-calls"));
-    phones.after.typed(pair.after.say, last(picked.rival));
-    for (const side of ["before", "after"] as const) drawStripe(side, pair[side], 0);
-    // A moment to read what the caller typed. It is not part of the wait.
-    const sendAt = performance.now() + 1400;
+    skip.textContent = "Skip to the end";
+    skip.hidden = false;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sendAt = performance.now() + READ_MS;
     const tick = (now: number) => {
       const t = (now - sendAt) / 1000;
       if (t >= end()) return finish();
-      // With reduced motion the stripes move once a second instead of gliding.
-      if (t >= 0) draw(calm ? Math.floor(t) : t);
+      // While the sun is still on its way up, the page's own transition moves it.
+      stage.classList.toggle("timed", t >= 0);
+      // With reduced motion the sky changes once a second instead of gliding.
+      if (t >= 0) draw(t, calm);
       frame = requestAnimationFrame(tick);
     };
+    stage.classList.remove("timed");
     frame = requestAnimationFrame(tick);
+  }
+
+  function choose(next: Partial<Pick>) {
+    picked = { ...picked, rival: BEST, ...next };
+    pair = { before: find("two-calls", picked).answers[picked.part], after: find(picked.rival, picked).answers[picked.part] };
+    halves.before.name.textContent = NAMES["two-calls"];
+    halves.after.name.textContent = NAMES[picked.rival];
+    drawInside(pair.before, pair.after, picked.rival);
+    noon("rest");
+    const { question, part, round, rival } = picked;
+    const opening = question === FIRST.question && part === FIRST.part && round === FIRST.round && rival === FIRST.rival;
+    note.textContent = opening ? "A real recorded call, one of the 16 that came too late" : "A real recorded call";
+    history.replaceState(null, "", `#call=${picked.question}.${picked.part + 1}.${picked.round}${picked.rival === BEST ? "" : `.${picked.rival}`}`);
   }
 
   byId<HTMLFormElement>("race").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (ended) {
+      const question = ORDER[(ORDER.indexOf(picked.question) + 1) % ORDER.length];
+      // A caller who sent two messages: the second one is where the AI had to act.
+      choose({ question, part: parts.get(question)! - 1, round: FIRST.round });
+    }
     start();
   });
-  skip.addEventListener("click", finish);
-  /** The visitor chose this one, so it is no longer "a slow one to start". */
-  const choose = (next: Partial<Pick>) => {
-    note.textContent = "A recorded call at its real speed.";
-    pick(next);
-  };
-  caller.addEventListener("change", () => {
-    const [question, part] = caller.value.split(".");
-    choose({ question, part: Number(part) });
+  skip.addEventListener("click", () => {
+    if (!ended) return finish();
+    start();
+    play.focus({ preventScroll: true });
   });
-  round.addEventListener("change", () => choose({ round: Number(round.value) }));
-  rival.addEventListener("change", () => choose({ rival: rival.value as VersionName }));
 
   // A link can point at one call: #call=NG03.1.4
-  const link = /^#call=(NG\d\d)\.(\d)\.(\d+)(?:\.(fast-model))?$/.exec(location.hash);
-  if (link && parts.has(link[1]) && Number(link[2]) <= parts.get(link[1])! && rounds.includes(Number(link[3]))) {
-    choose({ question: link[1], part: Number(link[2]) - 1, round: Number(link[3]), rival: (link[4] as VersionName) ?? "one-call" });
-  } else pick({});
+  const link = /^#call=(NG\d\d)\.(\d)\.(\d+)(?:\.([a-z-]+))?$/.exec(location.hash);
+  const rival = link?.[4] ?? BEST;
+  if (link && Number(link[2]) >= 1 && Number(link[2]) <= (parts.get(link[1]) ?? 0) && rounds.has(Number(link[3])) && versions.has(rival) && rival !== "two-calls") {
+    choose({ question: link[1], part: Number(link[2]) - 1, round: Number(link[3]), rival: rival as VersionName });
+  } else choose(FIRST);
 
   return { choose, start };
 }

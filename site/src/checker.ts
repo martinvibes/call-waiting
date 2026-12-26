@@ -2,7 +2,7 @@
 // code the command line tool uses. It runs in this page and sends nothing anywhere.
 
 import { checkSpans, readTrace, type CheckedCall, type Report } from "../../src/check/echo";
-import { byId, el, secs } from "./dom";
+import { byId, el, marked, secs } from "./dom";
 
 const SAMPLES = [
   { file: "slow", name: "Our help line, before" },
@@ -18,23 +18,10 @@ const WORDS: Record<CheckedCall["verdict"], { name: string; bad?: boolean }> = {
   needed: { name: "Needed" },
   again: { name: "Asked again" },
   first: { name: "First call" },
+  stopped: { name: "Stopped" },
+  failed: { name: "Failed" },
   "no text": { name: "Cannot tell" },
 };
-
-/** The reply, with every copied value marked where it appears. */
-function marked(reply: string, values: string[]): HTMLElement {
-  const p = el("p", { class: "reply" });
-  const safe = values.filter(Boolean).sort((a, b) => b.length - a.length).map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!safe.length) return el("p", { class: "reply", text: reply });
-  const cut = new RegExp(`(?<![\\p{L}\\p{N}])(${safe.join("|")})(?![\\p{L}\\p{N}])`, "giu");
-  let from = 0;
-  for (const m of reply.matchAll(cut)) {
-    p.append(reply.slice(from, m.index), el("mark", { text: m[0] }));
-    from = m.index + m[0].length;
-  }
-  p.append(reply.slice(from));
-  return p;
-}
 
 function summary(r: Report): string {
   const bad = r.calls.filter((c) => WORDS[c.verdict].bad);
@@ -60,7 +47,11 @@ function show(r: Report): HTMLElement[] {
       el("div", { class: "track" }, bar),
       el("p", { text: c.why }),
     );
-    if (c.reply && c.verdict !== "first") item.append(marked(c.reply.replace(/^(CON|END)\s+/, ""), c.copied.map((x) => x.value)));
+    if (c.reply && c.verdict !== "first") {
+      const reply = marked(c.reply.replace(/^(CON|END)\s+/, ""), c.copied.map((x) => x.value));
+      reply.className = "reply";
+      item.append(reply);
+    }
     return item;
   });
   return [el("h3", { text: summary(r) }), el("ol", {}, ...rows)];

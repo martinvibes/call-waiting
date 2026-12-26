@@ -1,4 +1,4 @@
-// What the page calls the ten recorded callers and the three versions.
+// What the page calls the ten recorded callers and the versions of the help line.
 
 import type { VersionName } from "../../src/versions";
 
@@ -19,4 +19,23 @@ const CALLERS: Record<string, string> = {
 };
 export const callerName = (question: string) => CALLERS[question] ?? question;
 
-export const NAMES: Record<VersionName, string> = { "two-calls": "Before", "one-call": "After the fix", "fast-model": "Faster AI", "one-call-quick": "After both fixes", "two-calls-quick": "Second fix only" };
+export const NAMES: Record<VersionName, string> = {
+  "two-calls": "Before",
+  "one-call": "First fix",
+  "one-call-quick": "Both fixes",
+  "one-call-low": "Both fixes",
+  "one-call-pidgin": "All fixes",
+  "two-calls-quick": "Second fix only",
+  "fast-model": "Faster AI",
+};
+
+/** One line under the phone, before the call starts. */
+export const ABOUT: Record<VersionName, string> = {
+  "two-calls": "The help line as it was",
+  "one-call": "The same line, one change",
+  "one-call-quick": "The same line, two changes",
+  "one-call-low": "The same line, two changes",
+  "one-call-pidgin": "The same line, three changes",
+  "two-calls-quick": "The same line, only the second change",
+  "fast-model": "The old line at 2.5 times the price",
+};

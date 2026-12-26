@@ -2,19 +2,23 @@
 //
 //   npm run export -- <folder with downloaded traces> runs/compare-... runs/extra-...
 //
-// Every call in their complete rounds goes in, good or bad. Nothing is picked by hand except
+// Every call of the versions in SHOWN goes in, good or bad. Nothing is picked by hand except
 // the few sample traces for the "check your own trace" box, named in SAMPLES.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { checkSpans, readTrace, type CheckedCall } from "../src/check/echo";
+import { asksForSecret } from "../src/lib/checks";
 import { ACTION_TOOLS } from "../src/lib/demopay";
 import { gradeCase, type NgCase } from "../src/lib/grade-ng";
 import { redactSecrets } from "../src/lib/redact";
 import type { RecordedAnswer, RecordedCall, RecordedStep, Recordings } from "../src/report/recorded";
 import { readRun, type LoggedTurn } from "../src/report/runs";
-import { guessStopped, modelSteps } from "../src/report/score";
+import { modelSteps } from "../src/report/score";
 import { costOf } from "../src/trace/prices";
+import type { VersionName } from "../src/versions";
 
+/** The page shows these. The version with a second try was measured too, and taken out (PROTOCOL.md, step 4). */
+const SHOWN: VersionName[] = ["two-calls", "one-call", "one-call-low"];
 const PRESS_AFTER_S = 2;
 const OUT = "site/public";
 
@@ -26,61 +30,53 @@ const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as 
 const secs = (ms: number) => Math.round(ms) / 1000;
 
 function stepsOf(turn: LoggedTurn): RecordedStep[] {
-  const checked: CheckedCall[] = checkSpans(readTrace(JSON.parse(readFileSync(`${traceDir}/${turn.trace}.json`, "utf8")))).calls.filter((c) => c.verdict !== "stopped");
+  const checked: CheckedCall[] = checkSpans(readTrace(JSON.parse(readFileSync(`${traceDir}/${turn.trace}.json`, "utf8")))).calls;
   const waits = modelSteps(turn.calls);
   let model = 0;
   let tool = 0;
-  return turn.steps.map((s, i): RecordedStep => {
+  return turn.steps.map((s): RecordedStep => {
     const base = { from: secs(s.startMs), to: secs(s.endMs) };
-    if (s.kind === "system") {
-      // The agent gave up. The log keeps only calls that came back, so the lost one is taken from the trace.
-      const lost = checked[model++];
-      if (turn.outcome !== "fallback" || lost?.verdict !== "failed") throw new Error(`${turn.trace}: gave up, but the trace has no lost AI call`);
-      const before = turn.steps[i - 1];
-      const reason = before?.kind === "action" ? "after_action" : before?.kind === "lookup" ? "after_lookup" : "first";
-      return { kind: "model", from: secs(before?.endMs ?? 0), to: base.to, reason, verdict: "failed", copied: [] };
-    }
     if (s.kind === "model") {
       const wait = waits[model];
       const seen = checked[model++];
       if (!wait || !seen) throw new Error(`${turn.trace}: the log and the trace do not have the same AI calls`);
-      const { reason, winner: c, loser } = wait;
-      const second = [c, loser].find((x) => x?.reason === "second_try");
-      const secondFrom = second ? s.endMs - (second.stopped?.afterMs ?? second.totalMs) : s.startMs;
+      const { reason, winner: c } = wait;
       return {
-        kind: "model", ...base, reason, verdict: seen.verdict, copied: seen.copied.map((x) => x.value),
-        // Counted from the start of the wait, also when the second try said it.
-        firstWord: c.ttftMs === null ? undefined : secs((second === c ? secondFrom - s.startMs : 0) + c.ttftMs),
+        kind: "model", ...base, reason, verdict: seen.verdict, copied: seen.copied.map((x) => x.value), firstWord: c.ttftMs === null ? undefined : secs(c.ttftMs),
         tokensIn: c.usage?.promptTokens, tokensOut: c.usage?.completionTokens, cost: costOf(c.model, c.usage)?.total,
-        secondTry: second?.stuck && loser ? { from: secs(secondFrom), why: second.stuck, won: second === c, stoppedCost: guessStopped(c, loser).cost } : undefined,
       };
     }
-    if (s.kind === "lookup" || s.kind === "action") {
-      const t = turn.tools[tool++];
-      const isAction = ACTION_TOOLS.includes(t?.name ?? "");
-      return {
-        kind: isAction ? "action" : "lookup", ...base, tool: t?.name,
-        reference: typeof t?.result.reference === "string" ? t.result.reference : undefined,
-        prepared: turn.prepared?.used && typeof t?.args.screen === "string" ? t.args.screen : undefined,
-      };
-    }
-    return { kind: "check", ...base };
+    if (s.kind === "check") return { kind: "check", ...base };
+    if (s.kind === "system") throw new Error(`${turn.trace}: the agent gave up here, and the page cannot show that`);
+    const t = turn.tools[tool++];
+    if (!ACTION_TOOLS.includes(t?.name ?? "")) return { kind: "lookup", ...base, tool: t?.name };
+    const written = typeof t.args.screen === "string" ? t.args.screen : undefined;
+    // The page says a refused screen was a good warning in Pidgin. The check as it is now has to agree.
+    if (turn.prepared?.used === false && (!written || turn.prepared.why !== "the screen broke a rule: secret" || asksForSecret(written))) throw new Error(`${turn.trace}: a screen was refused for another reason`);
+    return {
+      kind: "action", ...base, tool: t.name,
+      reference: typeof t.result.reference === "string" ? t.result.reference : undefined,
+      prepared: turn.prepared?.used ? written : undefined,
+      refused: turn.prepared?.used === false ? written : undefined,
+    };
   });
 }
 
 const calls: RecordedCall[] = [];
 for (const dir of runDirs) {
-  const { caller, turns } = readRun(dir);
+  const { caller: everyone, turns } = readRun(dir);
+  const caller = everyone.filter((r) => SHOWN.includes(r.version));
   for (const session of new Set(caller.map((r) => r.session))) {
     const seen = caller.filter((r) => r.session === session).sort((a, b) => a.step - b.step);
     const log = turns.filter((t) => t.session === session);
     const answers: RecordedAnswer[] = [];
     let clock = 0;
     for (const [i, row] of seen.entries()) {
+      if (row.kind === "fallback") throw new Error(`${session}: the caller got no answer, and the page cannot show that`);
       const afterHold = seen[i - 1]?.kind === "hold";
       if (!afterHold) {
         const turn = log[answers.length];
-        answers.push({ say: redactSecrets(row.sent).text, ready: turn.outcome === "answered" ? secs(turn.readyMs) : null, screens: [], pressed: [], steps: stepsOf(turn), trace: turn.trace });
+        answers.push({ say: redactSecrets(row.sent).text, ready: secs(turn.readyMs), screens: [], pressed: [], steps: stepsOf(turn), trace: turn.trace });
         clock = 0;
       } else {
         clock += PRESS_AFTER_S;
@@ -88,10 +84,6 @@ for (const dir of runDirs) {
       }
       clock += row.ms / 1000;
       answers.at(-1)!.screens.push({ at: secs(clock * 1000), kind: row.kind, text: row.reply });
-    }
-    // Nothing after the last screen matters to the caller.
-    for (const a of answers.filter((x) => x.ready === null)) {
-      for (const s of a.steps) s.to = Math.min(s.to, a.screens.at(-1)!.at);
     }
     const { version, question, round } = seen[0];
     const spec = cases.find((c) => c.id === question)!;
@@ -117,9 +109,9 @@ const slim = (s: RawSpan): RawSpan => ({
   children: (s.children ?? []).map(slim),
 });
 const SAMPLES: Record<string, { version: string; question: string; round: number }> = {
-  slow: { version: "two-calls", question: "NG03", round: 4 },
-  fixed: { version: "one-call", question: "NG03", round: 4 },
-  repeat: { version: "two-calls", question: "NG07", round: 5 },
+  slow: { version: "two-calls", question: "NG03", round: 28 },
+  fixed: { version: "one-call-low", question: "NG03", round: 28 },
+  repeat: { version: "two-calls", question: "NG07", round: 25 },
 };
 for (const [name, want] of Object.entries(SAMPLES)) {
   const call = calls.find((c) => c.version === want.version && c.question === want.question && c.round === want.round);

@@ -151,6 +151,8 @@ All times are Lagos time on Saturday 26 December 2026.
 - **10:15, the price of stopped calls was corrected.** The estimate counted every piece that arrived as one token. Six test calls (248 pieces, 1,061 tokens) showed that a piece holds about 4.3 tokens, so the report now uses that. It changes only the "stopped calls" lines.
 - **10:25, step 4 was stopped in round 26** by the provider's cap on use within five hours, on the very last question of that round. Round 26 is incomplete, so it does not count, and it is not repeated. The cap was lifted a minute later, before the free access ends, so rounds 27 to 30 run as planned. I had seen the scores of rounds 21 to 26 when I wrote this. Nothing about the versions or the rule has changed. Data: `runs/third-20261226T091729`, then a second folder.
 - **10:32, step 4 finished: the second try is taken out.** All four checks of its rule are met. Data: `runs/third-20261226T091729` (rounds 21 to 25) and `runs/third-20261226T092617` (rounds 27 to 30). Its results are further down.
+- **10:36, three practice rounds of the final version** (`one-call-pidgin`, all ten questions at once), beside step 5, only to see that the new check breaks nothing else: 29 of 30 right, 36 of 36 answers ready in time, no extra AI calls. The one miss is NG05: the test wants the word "never", "do not" or "don't", and does not know Pidgin either. I left the test as it was. Data: `runs/trial-20261226T093647`.
+- **10:41, step 5 was stopped by hand** in round 67, one minute before the free access ended. Rounds 31 to 66 are complete, and the new check passes. Data: `runs/pidgin-20261226T093430`.
 
 ## Results of steps 1 and 2
 
@@ -241,3 +243,27 @@ What it shows:
 **The last late answer was our own mistake.** The one answer over 10 s in `one-call-low` (NG05, round 29) and the one in `one-call-quick` (NG05, round 30) are the same false alarm as NG05, round 12: a correct warning in Pidgin, refused by our own check. That is what step 5 is about.
 
 Every number here comes from `npm run report -- runs/third-20261226T091729 runs/third-20261226T092617`.
+
+## Results of step 5
+
+NG05 only, rounds 31 to 66, both versions asked at the same moment.
+
+| | `one-call-low` (old check) | `one-call-pidgin` (new check) |
+|---|---|---|
+| Good warnings refused | 8 of 36 | **0 of 36** |
+| Not ready by 7.5 s | 9 of 36 | **1 of 36** |
+| Not ready by 10 s | 7 of 36 | **1 of 36** |
+| Middle / slowest answer | 4.8 s / 16.6 s | 4.5 s / 11.5 s |
+| AI calls | 52 | 36 |
+| Screens that ask the caller for a PIN | 0 | 0 |
+
+What it shows:
+
+- **The third fix passes.** The AI warned in Pidgin 8 times with the old check, and all 8 were refused. It did so 7 times with the new one, and none was. (p = 0.005)
+- **I read all 36 screens** that reached the caller with the new check. Every one is a warning. None asks for a PIN.
+- **It happened more often here than before:** 8 of 36, against 1 of 9 in step 4. I expected 1 in 10.
+- **The one late answer that is left** (round 65, 11.5 s) had one AI call that took 5.9 s to say its first word. Nothing in our code can fix that.
+
+This is one question, so it says nothing about the other nine. Six of the ten callers write in Pidgin (NG01, NG04, NG05, NG07, NG08, NG09). In all complete rounds, NG05 is the only one where our check refused a screen.
+
+Every number here comes from `npm run report -- runs/pidgin-20261226T093430`. The count of refused warnings is the number of answers there with an extra AI call.

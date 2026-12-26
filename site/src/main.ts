@@ -1,11 +1,11 @@
-import "@fontsource-variable/danfo/elsh.css";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/gabarito/wght.css";
 import "@fontsource/jersey-10/latin-400.css";
 import "./style.css";
 import type { Recordings } from "../../src/report/recorded";
 import { makeChart } from "./dots";
 import { makeChecker } from "./checker";
 import { byId } from "./dom";
+import type { Pick } from "./names";
 import { makeRace } from "./race";
 
 async function main() {
@@ -14,14 +14,16 @@ async function main() {
   if (!res.ok) throw new Error(`calls.json: ${res.status}`);
   const data = (await res.json()) as Recordings;
   const race = makeRace(data);
-  makeChart(data, (pick) => {
+  const replay = (pick: Partial<Pick>) => {
     race.choose(pick);
-    byId("race").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    byId("stage").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     race.start();
-  });
+  };
+  makeChart(data, replay);
+  byId("fault-play").addEventListener("click", () => replay({ question: "NG05", part: 0, round: 29 }));
 }
 
 main().catch((err: unknown) => {
   console.error(err);
-  byId("result").textContent = "The recorded calls did not load. Reload the page to try again.";
+  byId("note").textContent = "The recorded calls did not load. Reload the page to try again.";
 });

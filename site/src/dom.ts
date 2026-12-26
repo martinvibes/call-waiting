@@ -15,3 +15,18 @@ export function byId<T extends HTMLElement>(id: string): T {
 }
 
 export const secs = (n: number) => `${n.toFixed(1)} s`;
+
+/** A reply, with every copied value marked where it appears. */
+export function marked(reply: string, values: string[]): HTMLElement {
+  const p = el("p");
+  const safe = values.filter(Boolean).sort((a, b) => b.length - a.length).map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!safe.length) return el("p", { text: reply });
+  const cut = new RegExp(`(?<![\\p{L}\\p{N}])(${safe.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  let from = 0;
+  for (const m of reply.matchAll(cut)) {
+    p.append(reply.slice(from, m.index), el("mark", { text: m[0] }));
+    from = m.index + m[0].length;
+  }
+  p.append(reply.slice(from));
+  return p;
+}

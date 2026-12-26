@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { RecordedAnswer, Recordings } from "../src/report/recorded";
-import { blocksAt, copyCall, inShort, phoneAt, seenAt, stepsInWords, whySlower } from "../site/src/play";
+import { blocksAt, copyCall, inShort, phoneAt, refusedScreen, seenAt, stepsInWords, whySlower } from "../site/src/play";
 import { skyAt } from "../site/src/sky";
 
 /** NG03 round 4 before the fix, as recorded. */
@@ -37,29 +37,21 @@ const quick: RecordedAnswer = {
   ],
 };
 
-/** The AI said nothing for 3 s, was asked again, and the second try won. */
-const rescued: RecordedAnswer = {
-  ...quick,
-  ready: 5.2,
-  screens: [{ ...quick.screens[0], at: 5.2 }],
+/** NG05 round 29: our own check took a warning in Pidgin for a question about the PIN, twice. */
+const refused: RecordedAnswer = {
+  ...late,
+  ready: 10.44,
+  screens: [{ ...late.screens[0] }, { at: 10.44, kind: "answer", text: "END Your account is locked. Ref FZ-3389. Never share your PIN." }],
   steps: [
     ...late.steps.slice(0, 2),
-    { kind: "model", from: 0, to: 5.2, reason: "first", verdict: "first", copied: [], firstWord: 3.9, tokensOut: 180, secondTry: { from: 3, why: "slow_start", won: true, stoppedCost: 0.001 } },
-    { kind: "action", from: 5.2, to: 5.2, tool: "request_reversal", reference: "RV-1572", prepared: "END Only N5,000 came in. Ref: {REF}" },
-    { kind: "check", from: 5.2, to: 5.2 },
+    { kind: "model", from: 0, to: 4.4, reason: "first", verdict: "first", copied: [] },
+    { kind: "action", from: 4.4, to: 4.4, tool: "freeze_account", reference: "FZ-3389", refused: "END Your account don lock. Ref {REF}. No ever share your PIN or code." },
+    { kind: "check", from: 4.4, to: 4.4 },
+    { kind: "model", from: 4.4, to: 7.8, reason: "after_action", verdict: "echo", copied: ["FZ-3389"] },
+    { kind: "check", from: 7.8, to: 7.8 },
+    { kind: "model", from: 7.8, to: 10.44, reason: "rewrite", verdict: "again", copied: [] },
+    { kind: "check", from: 10.44, to: 10.44 },
   ],
-};
-/** It was still thinking after 4.5 s and was asked again, but finished first after all. */
-const heldOn: RecordedAnswer = {
-  ...rescued,
-  steps: rescued.steps.map((s) => (s.secondTry ? { ...s, firstWord: 1.1, secondTry: { from: 4.5, why: "long_thinking" as const, won: false, stoppedCost: 0.001 } } : s)),
-};
-
-/** NG03 round 14 before the fixes: the return was set up, then the call that should say so was lost. */
-const givenUp: RecordedAnswer = {
-  ...late,
-  ready: null,
-  steps: [...late.steps.slice(0, 4), { kind: "model", from: 5.31, to: 26.5, reason: "after_action", verdict: "failed", copied: [] }],
 };
 
 describe("the sky", () => {
@@ -92,17 +84,17 @@ describe("what the phone shows", () => {
 
 describe("what the stripe shows", () => {
   it("grows each AI call and marks the one that only copied", () => {
-    expect(blocksAt(late, 3)).toEqual([{ n: 1, from: 0, to: 3, done: false, copy: false, lost: false }]);
+    expect(blocksAt(late, 3)).toEqual([{ n: 1, from: 0, to: 3, done: false, copy: false }]);
     expect(blocksAt(late, 7)).toEqual([
-      { n: 1, from: 0, to: 5.31, done: true, copy: false, lost: false },
-      { n: 2, from: 5.31, to: 7, done: false, copy: true, lost: false },
+      { n: 1, from: 0, to: 5.31, done: true, copy: false },
+      { n: 2, from: 5.31, to: 7, done: false, copy: true },
     ]);
     expect(blocksAt(late, 99).at(-1)).toMatchObject({ to: 10.28, done: true });
   });
 
-  it("shows a second try from the moment it starts, inside the same AI call", () => {
-    expect(blocksAt(rescued, 2.9)).toEqual([{ n: 1, from: 0, to: 2.9, done: false, copy: false, lost: false }]);
-    expect(blocksAt(rescued, 4)).toEqual([{ n: 1, from: 0, to: 4, done: false, copy: false, lost: false, again: { from: 3, won: true } }]);
+  it("does not call it copying when our own check asked for the screen again", () => {
+    expect(blocksAt(refused, 99).map((b) => b.copy)).toEqual([false, false, false]);
+    expect(copyCall(refused)).toBeNull();
   });
 });
 
@@ -115,20 +107,17 @@ describe("the words under it", () => {
   it("sums up a call in one line", () => {
     expect(inShort(late)).toBe("Two AI calls. The second one took 5.0 s, only to copy.");
     expect(inShort(quick)).toBe("One AI call was enough.");
-    expect(inShort(rescued)).toBe("The AI got stuck, so our code asked again. The second try answered.");
-    expect(inShort(heldOn)).toBe("The AI was slow, so our code asked again. The first try still won.");
-    expect(inShort(givenUp)).toBe("The second AI call never came back. No answer.");
+    expect(inShort(refused)).toBe("Our own check refused a good answer, so it took three AI calls.");
   });
 
-  it("says when and why the AI was asked a second time, and which try answered", () => {
-    const of = (a: RecordedAnswer) => stepsInWords(a).find((s) => s.who === "ai")!.text;
-    expect(of(rescued)).toMatch(/It had not said a word after 3\.0 s, so our code asked a second time\. The second try answered first, and the first one was stopped\.$/);
-    expect(of(heldOn)).toMatch(/It was still thinking after 4\.5 s, so our code asked a second time\. The first try still answered first, and the second one was stopped\.$/);
-  });
-
-  it("tells of a call that never came back", () => {
-    expect(blocksAt(givenUp, 99).at(-1)).toEqual({ n: 2, from: 5.31, to: 26.5, done: true, copy: false, lost: true });
-    expect(stepsInWords(givenUp).at(-1)).toMatchObject({ who: "ai", text: "The AI is called again to write the screen. This call never comes back, so our code gives up and shows a safe message." });
+  it("tells of a good screen that our own check refused", () => {
+    expect(refusedScreen(refused)).toContain("No ever share your PIN");
+    expect(refusedScreen(quick)).toBeUndefined();
+    const texts = stepsInWords(refused).map((s) => s.text);
+    expect(texts.filter((t) => t === "Our code refuses the screen. It takes the warning for a question about the PIN.")).toHaveLength(2);
+    expect(texts.filter((t) => t === "The AI is asked to write the screen again.")).toHaveLength(2);
+    expect(texts.at(-1)).toBe("Our code checks the screen: length, every figure, and no question about a PIN.");
+    expect(whySlower(quick, refused)).toBe(inShort(refused));
   });
 
   it("lists the steps in plain words, joining neighbours of the same kind", () => {
@@ -157,7 +146,6 @@ describe("the words under it", () => {
     expect(whySlower(quick, longThought)).toBe("The AI thought for much longer this time: 866 tokens against 413.");
     const plain = { ...slowStart, ready: 7, screens: [{ ...quick.screens[0], at: 7 }], steps: [{ kind: "model" as const, from: 0, to: 7, reason: "first", firstWord: 2, tokensOut: 300 }] };
     expect(whySlower(quick, plain)).toBe("Nothing special in the trace: the AI was slower this time.");
-    expect(whySlower({ ...quick, screens: [{ ...quick.screens[0], at: 4 }] }, rescued)).toBe("Our code asked again after 3.0 s, and the answer still took 2.2 s more.");
   });
 });
 
@@ -165,11 +153,11 @@ describe("the recorded calls file", () => {
   const { calls, questions } = JSON.parse(readFileSync("site/public/calls.json", "utf8")) as Recordings;
   const answers = calls.flatMap((c) => c.answers);
 
-  it("holds all ten rounds of all four versions", () => {
+  it("holds all nine rounds of all three versions", () => {
     expect(questions).toHaveLength(10);
-    expect(calls).toHaveLength(400);
-    expect(answers).toHaveLength(480);
-    for (const version of ["two-calls", "one-call", "two-calls-quick", "one-call-quick"]) expect(calls.filter((c) => c.version === version)).toHaveLength(100);
+    expect(calls).toHaveLength(270);
+    expect(answers).toHaveLength(324);
+    for (const version of ["two-calls", "one-call", "one-call-low"]) expect(calls.filter((c) => c.version === version)).toHaveLength(90);
   });
 
   it("can be told in words, every one of them", () => {
@@ -178,7 +166,7 @@ describe("the recorded calls file", () => {
       const steps = stepsInWords(a);
       expect(steps.length).toBeGreaterThan(1);
       expect(steps.map((s) => s.text).join(" ")).not.toMatch(/undefined|null|NaN|\bEND\b|\bCON\b/);
-      if (a.ready !== null) expect(steps.reduce((n, s) => n + s.seconds, 0)).toBeCloseTo(a.ready, 0);
+      expect(steps.reduce((n, s) => n + s.seconds, 0)).toBeCloseTo(a.ready, 0);
     }
   });
 

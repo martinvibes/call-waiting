@@ -8,8 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.0",
-    "@fontsource-variable/danfo": "^6.0.0",
+    "@fontsource-variable/gabarito": "^6.0.0",
     "@fontsource/jersey-10": "^6.0.0"
   },
   "devDependencies": {
