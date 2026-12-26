@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Call Waiting: right answer, too late</title>
+    <meta name="description" content="An AI help line for basic phones was right and still too late. Watch recorded calls before and after the fix that its Sentry traces pointed to, and check your own agent for the same waste." />
+    <meta name="theme-color" content="#ffc21a" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#race">Skip to the recorded calls</a>
+
+    <header class="bus">
+      <div class="wrap top">
+        <a class="name" href="#top" id="top">Call Waiting</a>
+        <nav aria-label="On this page">
+          <a href="#inside">What happened inside</a>
+          <a href="#all">Every answer</a>
+          <a href="#check">Check your agent</a>
+          <a href="https://github.com/martinvibes/call-waiting">Code</a>
+        </nav>
+      </div>
+
+      <div class="wrap hero">
+        <div class="pitch">
+          <h1>Right answer, too late</h1>
+          <p class="lede">
+            This AI help line works on basic phones with no internet. The phone network allows about 10 seconds for each reply.
+            The AI was right in 99 of 100 calls, but 16 of its 120 answers were not ready in time.
+          </p>
+          <p class="lede">
+            Its Sentry traces showed why. It was calling the AI a second time, just to copy out a reference number that our own code had made.
+          </p>
+
+          <form class="picker" id="race">
+            <div class="row choose">
+              <label class="field">
+                <span>Caller</span>
+                <select id="caller"></select>
+              </label>
+              <label class="field round">
+                <span>Round</span>
+                <select id="round"></select>
+              </label>
+              <label class="field rival">
+                <span>Compare with</span>
+                <select id="rival">
+                  <option value="one-call">The fix</option>
+                  <option value="fast-model">A faster AI</option>
+                </select>
+              </label>
+            </div>
+            <div class="row go">
+              <div class="buttons">
+                <button class="play" type="submit" id="play">Play this call</button>
+                <button class="plain" type="button" id="skip">Skip to the end</button>
+              </div>
+              <p class="note" id="note"></p>
+            </div>
+          </form>
+        </div>
+
+        <div class="phones" id="phones"></div>
+      </div>
+
+      <div class="stripes" id="stripes"></div>
+      <p class="wrap result" id="result" role="status"></p>
+    </header>
+
+    <main>
+      <section class="wrap inside" id="inside">
+        <h2>What happened inside that call</h2>
+        <p class="intro" id="inside-intro"></p>
+        <div class="ledgers" id="ledgers"></div>
+      </section>
+
+      <section class="night" id="all">
+        <div class="wrap">
+          <h2>Every answer we recorded</h2>
+          <p class="intro">
+            Ten callers, ten rounds, three versions of the help line. All three got each question at the same moment. Each dot is one answer, and none has been left out. Pick a dot to replay that call.
+          </p>
+          <div class="switch" role="group" aria-label="Which answers to show">
+            <button type="button" data-show="all" aria-pressed="true">All 360 answers</button>
+            <button type="button" data-show="action" aria-pressed="false">Only where the AI took an action</button>
+          </div>
+          <p class="show-note" id="show-note"></p>
+          <div class="chart" id="chart"></div>
+          <details class="table">
+            <summary>See the numbers as a table</summary>
+            <div class="scroll" id="table"></div>
+          </details>
+          <div class="limits">
+            <h3>What the fix does not do</h3>
+            <p>
+              It is not cheaper. It sends fewer words to the AI, but gets a smaller discount for repeated text, so an answer costs $0.0063 instead of $0.0061 at list prices.
+              And it cannot help when the AI itself is slow: both versions had 5 answers in 120 that took over 10 seconds.
+              With the fix, all of its late answers came from waiting for the AI's first word, or from the AI thinking for too long.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap check" id="check">
+        <h2>Is your agent doing this too?</h2>
+        <p class="intro">
+          If your agent is traced with Sentry, paste one trace here. The check finds AI calls that only repeat what your own tools just returned.
+          It compares words, with no AI, inside this page. Nothing you paste is sent anywhere.
+        </p>
+        <div class="bench">
+          <div class="give">
+            <p class="samples">Try one of these:</p>
+            <div class="sample-row" id="samples"></div>
+            <label class="field">
+              <span>Or paste your own trace</span>
+              <textarea id="trace" rows="7" spellcheck="false" placeholder='{ "traceId": "...", "spans": [ ... ] }'></textarea>
+            </label>
+            <p class="how">Get one with Sentry's command line tool:</p>
+            <pre><code>sentry trace view org/project/trace-id --json --spans all</code></pre>
+            <div class="row">
+              <button class="play" type="button" id="run-check">Check this trace</button>
+              <label class="plain file">Open a file<input type="file" id="trace-file" accept=".json,application/json" /></label>
+            </div>
+          </div>
+          <div class="verdict" id="verdict" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>
+          DemoPay is made up. No real money, accounts or callers are involved, and nothing on this page calls an AI: every call was recorded on 26 December 2026, from a laptop in Lagos.
+        </p>
+        <p>
+          The 10-second limit is what companies that connect apps to these phone menus tell their developers:
+          <a href="https://ussd.ontech.co.zm/integration-guide">Ontech</a> and
+          <a href="https://docs.kairosafrika.com/ussd-api/endpoint/webhook-response">Kairos Afrika</a> both publish it.
+        </p>
+        <p>
+          The help line began as <a href="https://github.com/martinvibes/ten-seconds">Ten Seconds</a>, my entry for the Fireworks hackathon. For the DEV and Sentry Agent Tracing Challenge I traced it, found the wasted call, fixed it and measured all of it again.
+        </p>
+      </div>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

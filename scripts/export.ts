@@ -24,7 +24,8 @@ if (!traceDir || !runDirs.length) throw new Error("Give the folder with the trac
 type LoggedTurn = TurnRow & { steps: Step[] };
 const rows = (file: string) => readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
 const { cases } = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { cases: NgCase[] };
-const secs = (ms: number) => Math.round(ms / 10) / 100;
+/** Seconds, kept to the millisecond, so the page rounds the same number the report does. */
+const secs = (ms: number) => Math.round(ms) / 1000;
 
 function stepsOf(turn: LoggedTurn): RecordedStep[] {
   const checked: CheckedCall[] = checkSpans(readTrace(JSON.parse(readFileSync(`${traceDir}/${turn.trace}.json`, "utf8")))).calls;
@@ -111,4 +112,8 @@ for (const [name, want] of Object.entries(SAMPLES)) {
   const raw = JSON.parse(readFileSync(`${traceDir}/${call.answers[0].trace}.json`, "utf8")) as { traceId: string; spans: RawSpan[] };
   writeFileSync(`${OUT}/traces/${name}.json`, JSON.stringify({ traceId: raw.traceId, spans: raw.spans.map(slim) }, null, 1));
 }
-console.log(`${Object.keys(SAMPLES).length} sample traces -> ${OUT}/traces/`);
+// Not ours to pick from the runs: the agent in examples/mug-shop, recorded by Sentry's own Vercel AI integration.
+const SHOP = "0f5ff78dcfae4a0ab8d38260889b88b6";
+const shop = JSON.parse(readFileSync(`${traceDir}/${SHOP}.json`, "utf8")) as { traceId: string; spans: RawSpan[] };
+writeFileSync(`${OUT}/traces/shop.json`, JSON.stringify({ traceId: shop.traceId, spans: shop.spans.map(slim) }, null, 1));
+console.log(`${Object.keys(SAMPLES).length + 1} sample traces -> ${OUT}/traces/`);

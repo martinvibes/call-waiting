@@ -1,0 +1,470 @@
+{
+ "traceId": "0f5ff78dcfae4a0ab8d38260889b88b6",
+ "spans": [
+  {
+   "span_id": "8e5c090b0a690d27",
+   "parent_span_id": null,
+   "op": "gen_ai.invoke_agent",
+   "name": "invoke_agent mug-shop-help",
+   "start_timestamp": 1798262768.936204,
+   "end_timestamp": 1798262776.985602,
+   "data": {
+    "gen_ai.response.streaming": false,
+    "gen_ai.usage.total_tokens": 1846,
+    "gen_ai.usage.cache_read.input_tokens": "534",
+    "gen_ai.usage.input_tokens": "1573",
+    "gen_ai.usage.output_tokens": "273",
+    "gen_ai.usage.reasoning.output_tokens": "111",
+    "gen_ai.function_id": "mug-shop-help",
+    "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"My blue mug from order 8841 arrived in three pieces. I want my money back.\"}]",
+    "gen_ai.operation.name": "invoke_agent",
+    "gen_ai.operation.type": "agent",
+    "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"I’ve refunded $18 for order 8841. Your refund (RF-20417) should arrive within 5 days.\"},{\"type\":\"tool_call\",\"id\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"name\":\"get_order\",\"arguments\":\"{\\\"order\\\":\\\"8841\\\"}\"},{\"type\":\"tool_call\",\"id\":\"call_94847af538694c2e91552059\",\"name\":\"refund_order\",\"arguments\":\"{\\\"order\\\":\\\"8841\\\",\\\"reason\\\":\\\"Blue mug arrived broken in three pieces.\\\"}\"}],\"finish_reason\":\"stop\"}]",
+    "gen_ai.provider.name": "fireworks.chat",
+    "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+    "gen_ai.response.id": "chatcmpl-d1b101c8",
+    "gen_ai.response.model": "kimi-k3p1-pro",
+    "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+    "span.status": "ok"
+   },
+   "children": [
+    {
+     "span_id": "b83ac7e0057416a6",
+     "parent_span_id": "8e5c090b0a690d27",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262768.941313,
+     "end_timestamp": 1798262772.365054,
+     "data": {
+      "gen_ai.usage.total_tokens": 479,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "376",
+      "gen_ai.usage.output_tokens": "103",
+      "gen_ai.usage.reasoning.output_tokens": "53",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"My blue mug from order 8841 arrived in three pieces. I want my money back.\"}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"name\":\"get_order\",\"arguments\":\"{\\\"order\\\": \\\"8841\\\"}\"}],\"finish_reason\":\"tool_call\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"tool-calls\"]",
+      "gen_ai.response.id": "chatcmpl-495ec07f",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "872b2afbbb6418af",
+       "parent_span_id": "b83ac7e0057416a6",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262768.947222,
+       "end_timestamp": 1798262772.356698,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "span_id": "925277c3ab407a14",
+     "parent_span_id": "8e5c090b0a690d27",
+     "op": "gen_ai.execute_tool",
+     "name": "execute_tool get_order",
+     "start_timestamp": 1798262772.367169,
+     "end_timestamp": 1798262772.367971,
+     "data": {
+      "gen_ai.tool.call.result.size": "238",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.operation.type": "tool",
+      "gen_ai.tool.call.arguments": "{\"order\":\"8841\"}",
+      "gen_ai.tool.call.id": "call_d1e80bf0b0a64a67a2ab4c94",
+      "gen_ai.tool.call.result": "{\"type\":\"tool-result\",\"toolCallId\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"toolName\":\"get_order\",\"input\":{\"order\":\"8841\"},\"output\":{\"item\":\"blue mug\",\"price\":\"$18\",\"status\":\"delivered on 12 December\",\"address\":\"14 Allen Avenue\"},\"dynamic\":false}",
+      "gen_ai.tool.description": "Look up an order",
+      "gen_ai.tool.name": "get_order",
+      "span.status": "ok"
+     },
+     "children": []
+    },
+    {
+     "span_id": "977b5b150131663f",
+     "parent_span_id": "8e5c090b0a690d27",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262772.369969,
+     "end_timestamp": 1798262774.92683,
+     "data": {
+      "gen_ai.usage.total_tokens": 617,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "535",
+      "gen_ai.usage.output_tokens": "82",
+      "gen_ai.usage.reasoning.output_tokens": "9",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"My blue mug from order 8841 arrived in three pieces. I want my money back.\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"I need respond to user wants refund broken mug order 8841. Should look order up before act. Should use get_order. Then if arrived broken refund allowed. Should probably call get_order then refund. Respond 1-2 short sentences. Should inspect order.\"},{\"type\":\"tool-call\",\"toolCallId\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"toolName\":\"get_order\",\"input\":{\"order\":\"8841\"}}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"toolName\":\"get_order\",\"output\":{\"type\":\"json\",\"value\":{\"item\":\"blue mug\",\"price\":\"$18\",\"status\":\"delivered on 12 December\",\"address\":\"14 Allen Avenue\"}}}]}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_94847af538694c2e91552059\",\"name\":\"refund_order\",\"arguments\":\"{\\\"order\\\": \\\"8841\\\", \\\"reason\\\": \\\"Blue mug arrived broken in three pieces.\\\"}\"}],\"finish_reason\":\"tool_call\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"tool-calls\"]",
+      "gen_ai.response.id": "chatcmpl-c18eaf78",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "8f9fe68e318bfb3a",
+       "parent_span_id": "977b5b150131663f",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262772.371075,
+       "end_timestamp": 1798262774.925622,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "span_id": "8661b0425cf8bf71",
+     "parent_span_id": "8e5c090b0a690d27",
+     "op": "gen_ai.execute_tool",
+     "name": "execute_tool refund_order",
+     "start_timestamp": 1798262774.927319,
+     "end_timestamp": 1798262774.927567,
+     "data": {
+      "gen_ai.tool.call.result.size": "229",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.operation.type": "tool",
+      "gen_ai.tool.call.arguments": "{\"order\":\"8841\",\"reason\":\"Blue mug arrived broken in three pieces.\"}",
+      "gen_ai.tool.call.id": "call_94847af538694c2e91552059",
+      "gen_ai.tool.call.result": "{\"type\":\"tool-result\",\"toolCallId\":\"call_94847af538694c2e91552059\",\"toolName\":\"refund_order\",\"input\":{\"order\":\"8841\",\"reason\":\"Blue mug arrived broken in three pieces.\"},\"output\":{\"refund_id\":\"RF-20417\",\"days\":5},\"dynamic\":false}",
+      "gen_ai.tool.description": "Refund an order. Only for orders that arrived broken.",
+      "gen_ai.tool.name": "refund_order",
+      "span.status": "ok"
+     },
+     "children": []
+    },
+    {
+     "span_id": "830000ef2e7bd023",
+     "parent_span_id": "8e5c090b0a690d27",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262774.929663,
+     "end_timestamp": 1798262776.983476,
+     "data": {
+      "gen_ai.usage.total_tokens": 750,
+      "gen_ai.usage.cache_read.input_tokens": "534",
+      "gen_ai.usage.input_tokens": "662",
+      "gen_ai.usage.output_tokens": "88",
+      "gen_ai.usage.reasoning.output_tokens": "49",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"My blue mug from order 8841 arrived in three pieces. I want my money back.\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"I need respond to user wants refund broken mug order 8841. Should look order up before act. Should use get_order. Then if arrived broken refund allowed. Should probably call get_order then refund. Respond 1-2 short sentences. Should inspect order.\"},{\"type\":\"tool-call\",\"toolCallId\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"toolName\":\"get_order\",\"input\":{\"order\":\"8841\"}}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_d1e80bf0b0a64a67a2ab4c94\",\"toolName\":\"get_order\",\"output\":{\"type\":\"json\",\"value\":{\"item\":\"blue mug\",\"price\":\"$18\",\"status\":\"delivered on 12 December\",\"address\":\"14 Allen Avenue\"}}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"Now refund order because arrived broken. Reason.\"},{\"type\":\"tool-call\",\"toolCallId\":\"call_94847af538694c2e91552059\",\"toolName\":\"refund_order\",\"input\":{\"order\":\"8841\",\"reason\":\"Blue mug arrived broken in three pieces.\"}}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_94847af538694c2e91552059\",\"toolName\":\"refund_order\",\"output\":{\"type\":\"json\",\"value\":{\"refund_id\":\"RF-20417\",\"days\":5}}}]}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"I’ve refunded $18 for order 8841. Your refund (RF-20417) should arrive within 5 days.\"}],\"finish_reason\":\"stop\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"stop\"]",
+      "gen_ai.response.id": "chatcmpl-d1b101c8",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "8c4618f9d7cdd907",
+       "parent_span_id": "830000ef2e7bd023",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262774.930629,
+       "end_timestamp": 1798262776.980646,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span_id": "9c90178df58e0678",
+   "parent_span_id": null,
+   "op": "gen_ai.invoke_agent",
+   "name": "invoke_agent mug-shop-help",
+   "start_timestamp": 1798262776.987456,
+   "end_timestamp": 1798262780.845627,
+   "data": {
+    "gen_ai.response.streaming": false,
+    "gen_ai.usage.total_tokens": 1059,
+    "gen_ai.usage.cache_read.input_tokens": "0",
+    "gen_ai.usage.input_tokens": "883",
+    "gen_ai.usage.output_tokens": "176",
+    "gen_ai.usage.reasoning.output_tokens": "85",
+    "gen_ai.function_id": "mug-shop-help",
+    "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Where is order 8907?\"}]",
+    "gen_ai.operation.name": "invoke_agent",
+    "gen_ai.operation.type": "agent",
+    "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"Order 8907 left the warehouse on 24 December and is due to arrive on 29 December at 3 Bode Thomas Street.\"},{\"type\":\"tool_call\",\"id\":\"call_a18e4340ac7c442dbb0ed4ba\",\"name\":\"get_order\",\"arguments\":\"{\\\"order\\\":\\\"8907\\\"}\"}],\"finish_reason\":\"stop\"}]",
+    "gen_ai.provider.name": "fireworks.chat",
+    "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+    "gen_ai.response.id": "chatcmpl-ff1c8ee0",
+    "gen_ai.response.model": "kimi-k3p1-pro",
+    "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+    "span.status": "ok"
+   },
+   "children": [
+    {
+     "span_id": "ae0047e7d669b44d",
+     "parent_span_id": "9c90178df58e0678",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262776.988086,
+     "end_timestamp": 1798262778.831467,
+     "data": {
+      "gen_ai.usage.total_tokens": 454,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "364",
+      "gen_ai.usage.output_tokens": "90",
+      "gen_ai.usage.reasoning.output_tokens": "40",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Where is order 8907?\"}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_a18e4340ac7c442dbb0ed4ba\",\"name\":\"get_order\",\"arguments\":\"{\\\"order\\\": \\\"8907\\\"}\"}],\"finish_reason\":\"tool_call\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"tool-calls\"]",
+      "gen_ai.response.id": "chatcmpl-59a196fe",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "97488a097da2076f",
+       "parent_span_id": "ae0047e7d669b44d",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262776.988788,
+       "end_timestamp": 1798262778.830101,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "span_id": "ad25233611e00ebd",
+     "parent_span_id": "9c90178df58e0678",
+     "op": "gen_ai.execute_tool",
+     "name": "execute_tool get_order",
+     "start_timestamp": 1798262778.831913,
+     "end_timestamp": 1798262778.832159,
+     "data": {
+      "gen_ai.tool.call.result.size": "274",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.operation.type": "tool",
+      "gen_ai.tool.call.arguments": "{\"order\":\"8907\"}",
+      "gen_ai.tool.call.id": "call_a18e4340ac7c442dbb0ed4ba",
+      "gen_ai.tool.call.result": "{\"type\":\"tool-result\",\"toolCallId\":\"call_a18e4340ac7c442dbb0ed4ba\",\"toolName\":\"get_order\",\"input\":{\"order\":\"8907\"},\"output\":{\"item\":\"teapot\",\"price\":\"$42\",\"status\":\"left the warehouse on 24 December, arrives on 29 December\",\"address\":\"3 Bode Thomas Street\"},\"dynamic\":false}",
+      "gen_ai.tool.description": "Look up an order",
+      "gen_ai.tool.name": "get_order",
+      "span.status": "ok"
+     },
+     "children": []
+    },
+    {
+     "span_id": "8be7b752c142a34f",
+     "parent_span_id": "9c90178df58e0678",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262778.832887,
+     "end_timestamp": 1798262780.845001,
+     "data": {
+      "gen_ai.usage.total_tokens": 605,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "519",
+      "gen_ai.usage.output_tokens": "86",
+      "gen_ai.usage.reasoning.output_tokens": "45",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Where is order 8907?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"I need respond to user asking where is order 8907. Should look order up before act. Use get_order. Then respond 1-2 short sentences. I have tool. Should call.\"},{\"type\":\"tool-call\",\"toolCallId\":\"call_a18e4340ac7c442dbb0ed4ba\",\"toolName\":\"get_order\",\"input\":{\"order\":\"8907\"}}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_a18e4340ac7c442dbb0ed4ba\",\"toolName\":\"get_order\",\"output\":{\"type\":\"json\",\"value\":{\"item\":\"teapot\",\"price\":\"$42\",\"status\":\"left the warehouse on 24 December, arrives on 29 December\",\"address\":\"3 Bode Thomas Street\"}}}]}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"Order 8907 left the warehouse on 24 December and is due to arrive on 29 December at 3 Bode Thomas Street.\"}],\"finish_reason\":\"stop\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"stop\"]",
+      "gen_ai.response.id": "chatcmpl-ff1c8ee0",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "be78ba248df2b9bf",
+       "parent_span_id": "8be7b752c142a34f",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262778.834214,
+       "end_timestamp": 1798262780.844157,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "span_id": "8db72a7155744fec",
+   "parent_span_id": null,
+   "op": "gen_ai.invoke_agent",
+   "name": "invoke_agent mug-shop-help",
+   "start_timestamp": 1798262780.847106,
+   "end_timestamp": 1798262790.771155,
+   "data": {
+    "gen_ai.response.streaming": false,
+    "gen_ai.usage.total_tokens": 1131,
+    "gen_ai.usage.cache_read.input_tokens": "0",
+    "gen_ai.usage.input_tokens": "918",
+    "gen_ai.usage.output_tokens": "213",
+    "gen_ai.usage.reasoning.output_tokens": "106",
+    "gen_ai.function_id": "mug-shop-help",
+    "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Can the teapot go in the dishwasher?\"}]",
+    "gen_ai.operation.name": "invoke_agent",
+    "gen_ai.operation.type": "agent",
+    "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"Yes—put the teapot on the dishwasher’s top rack at 50°C or less. If it has a gold rim, wash it by hand instead.\"},{\"type\":\"tool_call\",\"id\":\"call_4be125e3518b4607a3a66d0a\",\"name\":\"search_help\",\"arguments\":\"{\\\"question\\\":\\\"Is the teapot dishwasher safe? Can it go in the dishwasher?\\\"}\"}],\"finish_reason\":\"stop\"}]",
+    "gen_ai.provider.name": "fireworks.chat",
+    "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+    "gen_ai.response.id": "chatcmpl-bdf44b8aa8ec4d10a4a7e74b56424893-chatcmpl-b089e59",
+    "gen_ai.response.model": "kimi-k3p1-pro",
+    "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+    "span.status": "ok"
+   },
+   "children": [
+    {
+     "span_id": "b992e14bb39e95a2",
+     "parent_span_id": "8db72a7155744fec",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262780.847611,
+     "end_timestamp": 1798262782.787304,
+     "data": {
+      "gen_ai.usage.total_tokens": 488,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "366",
+      "gen_ai.usage.output_tokens": "122",
+      "gen_ai.usage.reasoning.output_tokens": "60",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Can the teapot go in the dishwasher?\"}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_4be125e3518b4607a3a66d0a\",\"name\":\"search_help\",\"arguments\":\"{\\\"question\\\": \\\"Is the teapot dishwasher safe? Can it go in the dishwasher?\\\"}\"}],\"finish_reason\":\"tool_call\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"tool-calls\"]",
+      "gen_ai.response.id": "chatcmpl-87b32ee5",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "998c994a4b25197a",
+       "parent_span_id": "b992e14bb39e95a2",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262780.848184,
+       "end_timestamp": 1798262782.786278,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "span_id": "8bbf8f982e4e11f9",
+     "parent_span_id": "8db72a7155744fec",
+     "op": "gen_ai.execute_tool",
+     "name": "execute_tool search_help",
+     "start_timestamp": 1798262782.787651,
+     "end_timestamp": 1798262782.787845,
+     "data": {
+      "gen_ai.tool.call.result.size": "323",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.operation.name": "execute_tool",
+      "gen_ai.operation.type": "tool",
+      "gen_ai.tool.call.arguments": "{\"question\":\"Is the teapot dishwasher safe? Can it go in the dishwasher?\"}",
+      "gen_ai.tool.call.id": "call_4be125e3518b4607a3a66d0a",
+      "gen_ai.tool.call.result": "{\"type\":\"tool-result\",\"toolCallId\":\"call_4be125e3518b4607a3a66d0a\",\"toolName\":\"search_help\",\"input\":{\"question\":\"Is the teapot dishwasher safe? Can it go in the dishwasher?\"},\"output\":{\"page\":\"Mugs and teapots go in the top rack of the dishwasher, at 50 degrees or less. Gold rims must be washed by hand.\"},\"dynamic\":false}",
+      "gen_ai.tool.description": "Search the shop's help pages",
+      "gen_ai.tool.name": "search_help",
+      "span.status": "ok"
+     },
+     "children": []
+    },
+    {
+     "span_id": "8376434832a5d2fc",
+     "parent_span_id": "8db72a7155744fec",
+     "op": "gen_ai.generate_content",
+     "name": "generate_content accounts/fireworks/models/kimi-k3p1-pro",
+     "start_timestamp": 1798262782.788673,
+     "end_timestamp": 1798262790.770451,
+     "data": {
+      "gen_ai.usage.total_tokens": 643,
+      "gen_ai.usage.cache_read.input_tokens": "0",
+      "gen_ai.usage.input_tokens": "552",
+      "gen_ai.usage.output_tokens": "91",
+      "gen_ai.usage.reasoning.output_tokens": "46",
+      "gen_ai.function_id": "mug-shop-help",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"content\":\"Can the teapot go in the dishwasher?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"reasoning\",\"text\":\"I need respond to user \\\"Can the teapot go in the dishwasher?\\\" I am help desk of mug shop. Should search help pages likely product care info. Should have no order lookup because general question no order. Should use search_help. Then respond 1-2 short sentences. Should search.\"},{\"type\":\"tool-call\",\"toolCallId\":\"call_4be125e3518b4607a3a66d0a\",\"toolName\":\"search_help\",\"input\":{\"question\":\"Is the teapot dishwasher safe? Can it go in the dishwasher?\"}}]},{\"role\":\"tool\",\"content\":[{\"type\":\"tool-result\",\"toolCallId\":\"call_4be125e3518b4607a3a66d0a\",\"toolName\":\"search_help\",\"output\":{\"type\":\"json\",\"value\":{\"page\":\"Mugs and teapots go in the top rack of the dishwasher, at 50 degrees or less. Gold rims must be washed by hand.\"}}}]}]",
+      "gen_ai.operation.name": "generate_content",
+      "gen_ai.operation.type": "ai_client",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"Yes—put the teapot on the dishwasher’s top rack at 50°C or less. If it has a gold rim, wash it by hand instead.\"}],\"finish_reason\":\"stop\"}]",
+      "gen_ai.provider.name": "fireworks.chat",
+      "gen_ai.request.model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "gen_ai.response.finish_reasons": "[\"stop\"]",
+      "gen_ai.response.id": "chatcmpl-bdf44b8aa8ec4d10a4a7e74b56424893-chatcmpl-b089e59",
+      "gen_ai.response.model": "kimi-k3p1-pro",
+      "gen_ai.system_instructions": "[{\"type\":\"text\",\"content\":\"You are the help desk of a mug shop. Look the order up before you act on it. Answer in one or two short sentences.\"}]",
+      "gen_ai.tool.definitions": "[{\"type\":\"function\",\"name\":\"get_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"],\"additionalProperties\":false},\"description\":\"Look up an order\"},{\"type\":\"function\",\"name\":\"refund_order\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"},\"reason\":{\"type\":\"string\"}},\"required\":[\"order\",\"reason\"],\"additionalProperties\":false},\"description\":\"Refund an order. Only for orders that arrived broken.\"},{\"type\":\"function\",\"name\":\"search_help\",\"inputSchema\":{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"type\":\"object\",\"properties\":{\"question\":{\"type\":\"string\"}},\"required\":[\"question\"],\"additionalProperties\":false},\"description\":\"Search the shop's help pages\"}]",
+      "span.status": "ok"
+     },
+     "children": [
+      {
+       "span_id": "897a7181f4570783",
+       "parent_span_id": "8376434832a5d2fc",
+       "op": "http.client",
+       "name": "POST api.fireworks.ai",
+       "start_timestamp": 1798262782.789211,
+       "end_timestamp": 1798262790.769241,
+       "data": {
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

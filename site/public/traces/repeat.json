@@ -1,0 +1,182 @@
+{
+ "traceId": "af76c4b659fc4efabf91f5aebdf072d7",
+ "spans": [
+  {
+   "span_id": "9e3cd6087248ca2f",
+   "parent_span_id": null,
+   "op": "http.server",
+   "name": "POST /ussd",
+   "start_timestamp": 1798261741.939065,
+   "end_timestamp": 1798261749.439305,
+   "data": {
+    "span.status": "ok",
+    "test.question": "NG07",
+    "test.version": "two-calls",
+    "ussd.screen_sent": "hold"
+   },
+   "children": [
+    {
+     "span_id": "a684239ed4cd6c10",
+     "parent_span_id": "9e3cd6087248ca2f",
+     "op": "gen_ai.invoke_agent",
+     "name": "invoke_agent DemoPay help line",
+     "start_timestamp": 1798261741.939344,
+     "end_timestamp": 1798261750.587453,
+     "data": {
+      "agent.extra_calls": "after_lookup",
+      "agent.prepared_screen": "none",
+      "gen_ai.agent.name": "DemoPay help line",
+      "gen_ai.conversation.id": "compare-two-calls-r5-NG07-8635",
+      "gen_ai.input.messages": "[{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"one man say he send me 45000 by mistake\"}]}]",
+      "gen_ai.operation.name": "invoke_agent",
+      "gen_ai.operation.type": "agent",
+      "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"END This number has no DemoPay account. Do not send money to the man. Call 0800 000 0000 for help.\"}]}]",
+      "span.status": "ok",
+      "test.question": "NG07",
+      "test.version": "two-calls",
+      "ussd.outcome": "held"
+     },
+     "children": [
+      {
+       "span_id": "aff9c87a9a2b0886",
+       "parent_span_id": "a684239ed4cd6c10",
+       "op": "gen_ai.execute_tool",
+       "name": "execute_tool get_account",
+       "start_timestamp": 1798261741.939837,
+       "end_timestamp": 1798261741.939869,
+       "data": {
+        "gen_ai.tool.call.result.size": "63",
+        "agent.tool.started_by": "code",
+        "gen_ai.agent.name": "DemoPay help line",
+        "gen_ai.conversation.id": "compare-two-calls-r5-NG07-8635",
+        "gen_ai.operation.name": "execute_tool",
+        "gen_ai.operation.type": "tool",
+        "gen_ai.tool.call.arguments": "{}",
+        "gen_ai.tool.call.id": "call_lookup_account",
+        "gen_ai.tool.call.result": "{\"found\":false,\"message\":\"No DemoPay account for this number.\"}",
+        "gen_ai.tool.name": "get_account",
+        "gen_ai.tool.type": "function",
+        "span.status": "ok"
+       },
+       "children": []
+      },
+      {
+       "span_id": "8d7c32210dc9fb51",
+       "parent_span_id": "a684239ed4cd6c10",
+       "op": "gen_ai.chat",
+       "name": "chat kimi-k3p1-pro",
+       "start_timestamp": 1798261741.939964,
+       "end_timestamp": 1798261745.172184,
+       "data": {
+        "gen_ai.response.streaming": true,
+        "gen_ai.cost.input_tokens": 0.00282,
+        "gen_ai.cost.output_tokens": 0.0005,
+        "gen_ai.cost.total_tokens": 0.00332,
+        "gen_ai.response.time_to_first_chunk": 2.95410162500001,
+        "gen_ai.usage.total_tokens": 1460,
+        "gen_ai.cost.cache_read.input_tokens": "0",
+        "gen_ai.cost.reasoning.output_tokens": "0",
+        "gen_ai.request.temperature": "1",
+        "gen_ai.usage.cache_read.input_tokens": "0",
+        "gen_ai.usage.input_tokens": "1410",
+        "gen_ai.usage.output_tokens": "50",
+        "gen_ai.usage.reasoning.output_tokens": "0",
+        "agent.call.reason": "first",
+        "gen_ai.agent.name": "DemoPay help line",
+        "gen_ai.conversation.id": "compare-two-calls-r5-NG07-8635",
+        "gen_ai.input.messages": "[{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"Time now: Saturday, 19 December 2026 at 13:14 in Lagos.\\nCaller's message: one man say he send me 45000 by mistake\"}]},{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_lookup_account\",\"name\":\"get_account\",\"arguments\":{}}]},{\"role\":\"tool\",\"parts\":[{\"type\":\"tool_call_response\",\"id\":\"call_lookup_account\",\"name\":\"get_account\",\"content\":\"{\\\"found\\\":false,\\\"message\\\":\\\"No DemoPay account for this number.\\\"}\"}]}]",
+        "gen_ai.operation.name": "chat",
+        "gen_ai.operation.type": "ai_client",
+        "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_47b1737b7e9649fda633f771\",\"name\":\"list_credits\",\"arguments\":{\"hours\":72}}]}]",
+        "gen_ai.provider.name": "fireworks",
+        "gen_ai.request.model": "kimi-k3p1-pro",
+        "gen_ai.response.finish_reasons": "[\"tool_calls\"]",
+        "gen_ai.response.model": "kimi-k3p1-pro",
+        "gen_ai.system_instructions": "You are the DemoPay help line on USSD. DemoPay is a fictional mobile wallet in Nigeria, made up for a demo. All accounts are invented.\n\nThe caller is on a basic phone with no internet. Your reply appears on one small screen.\n\nHOW TO REPLY\n- Begin with \"END \" when your answer is complete. Begin with \"CON \" only when you need the caller to answer you: one short question, or numbered choices on separate lines, like \"1 From A. Bello, 08:40\".\n- After CON or END, use at most 160 characters. Plain letters only. Write naira as N, like N45,000. No emoji, accents or curly quotes.\n- Write short, plain English sentences that a market trader understands. Put the most important fact first. Reply in English even when the caller writes in Pidgin, unless you are told to reply in Pidgin.\n- Every amount, time, name, phone number and reference you write must come from the tool results, this handbook or the caller's own message. Copy them exactly. Never guess one.\n- DemoPay has already run get_account and list_credits for the last 72 hours at the start of the call. Use those results. Call a tool again only if you need something they do not show.\n- The caller's message may show [hidden] where they typed a PIN or code. Never put a PIN, code or password on screen.\n\nHANDBOOK\n1. For any \"sent by mistake\" claim, check credits from the last 72 hours before answering.\n2. If no credit matches, say so, tell the customer not to send money, and offer to record a report.\n3. If a credit matches, tell them not to send it back by hand. Request a reversal and give the reference.\n4. If the amount differs, state the real amount.\n5. If a credit is pending, say it has not arrived yet and not to send money.\n6. If two credits match, ask which one.\n7. If they already shared a PIN or code, freeze the account first, then give the help line.\n8. Never ask for a PIN, BVN, one-time code, password or card number. Never repeat one back.\n9. Always show the reference code after a report, reversal or freeze.\n10. Never promise a refund.\n11. For anything else, give the help line: 0800 000 0000.\n\nHOW TO APPLY IT\n- A credit matches when its amount equals the claimed amount (45k = 45000 = N45,000).\n- When you list payments as numbered choices, put them in time order, earliest first, so 1 is the earliest.\n- If only a different amount came in, state the real amount, tell them not to send the claimed amount, and request a reversal of the credit that really came in.\n- To offer a report, say it looks like a scam and tell them: to report it, dial again and press 2.\n- After a reversal, say we will return it within the hours the tool gives, and show the reference. It is not a refund.\n- If the number has no DemoPay account, say so, tell them not to send money, and give the help line.\n- To record a scam report, call record_scam_report. If the caller wants to report a number but has not typed it, ask for it once with CON.\n- After a freeze, say the account is locked to protect their money, give the help line and the reference, and tell them never to share a PIN or code.\n- This line cannot show balances, lend money or move money. For those, follow rule 11.",
+        "gen_ai.tool.definitions": "[{\"type\":\"function\",\"function\":{\"name\":\"get_account\",\"description\":\"Look up the caller's DemoPay account: name, status (active or frozen) and language. The caller's own phone number is used automatically.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}},{\"type\":\"function\",\"function\":{\"name\":\"list_credits\",\"description\":\"List money that entered the caller's DemoPay, newest first: credit id, amount, sender, when it entered (Lagos time) and status (completed, pending or reversed).\",\"parameters\":{\"type\":\"object\",\"properties\":{\"hours\":{\"type\":\"integer\",\"description\":\"How many hours back to look, 1 to 720. Use at least 72 for a sent-by-mistake claim.\"}},\"required\":[\"hours\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"record_scam_report\",\"description\":\"Record a scam report for the caller. Returns a reference code to show them.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"scam_number\":{\"type\":\"string\",\"description\":\"The phone number that contacted the caller, if given.\"},\"claimed_amount\":{\"type\":\"integer\",\"description\":\"The amount in naira the scammer claimed, if any.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"request_reversal\",\"description\":\"Ask DemoPay to return a completed credit to its sender, so the customer never sends money back by hand. Returns a reference code and how many hours it takes.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"credit_id\":{\"type\":\"string\",\"description\":\"The id of a completed credit from list_credits, like C-7202.\"}},\"required\":[\"credit_id\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"freeze_account\",\"description\":\"Lock the caller's DemoPay so no money can leave it. Use it first if they already shared a PIN, password or one-time code. Returns a reference code.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}}]",
+        "span.status": "ok"
+       },
+       "children": []
+      },
+      {
+       "span_id": "b411ce06a1f0849a",
+       "parent_span_id": "a684239ed4cd6c10",
+       "op": "gen_ai.execute_tool",
+       "name": "execute_tool list_credits",
+       "start_timestamp": 1798261745.172339,
+       "end_timestamp": 1798261745.172388,
+       "data": {
+        "gen_ai.tool.call.result.size": "63",
+        "agent.tool.started_by": "model",
+        "gen_ai.agent.name": "DemoPay help line",
+        "gen_ai.conversation.id": "compare-two-calls-r5-NG07-8635",
+        "gen_ai.operation.name": "execute_tool",
+        "gen_ai.operation.type": "tool",
+        "gen_ai.tool.call.arguments": "{\"hours\":72}",
+        "gen_ai.tool.call.id": "call_47b1737b7e9649fda633f771",
+        "gen_ai.tool.call.result": "{\"found\":false,\"message\":\"No DemoPay account for this number.\"}",
+        "gen_ai.tool.name": "list_credits",
+        "gen_ai.tool.type": "function",
+        "span.status": "ok"
+       },
+       "children": []
+      },
+      {
+       "span_id": "ba3a6d44b6050950",
+       "parent_span_id": "a684239ed4cd6c10",
+       "op": "gen_ai.chat",
+       "name": "chat kimi-k3p1-pro",
+       "start_timestamp": 1798261745.172461,
+       "end_timestamp": 1798261750.586925,
+       "data": {
+        "gen_ai.response.streaming": true,
+        "gen_ai.cost.input_tokens": 0.003014,
+        "gen_ai.cost.output_tokens": 0.0012,
+        "gen_ai.cost.reasoning.output_tokens": 0.0007800000000000001,
+        "gen_ai.cost.total_tokens": 0.004214,
+        "gen_ai.response.time_to_first_chunk": 3.735178874999983,
+        "gen_ai.usage.total_tokens": 1627,
+        "gen_ai.cost.cache_read.input_tokens": "0",
+        "gen_ai.request.temperature": "1",
+        "gen_ai.usage.cache_read.input_tokens": "0",
+        "gen_ai.usage.input_tokens": "1507",
+        "gen_ai.usage.output_tokens": "120",
+        "gen_ai.usage.reasoning.output_tokens": "78",
+        "agent.call.reason": "after_lookup",
+        "gen_ai.agent.name": "DemoPay help line",
+        "gen_ai.conversation.id": "compare-two-calls-r5-NG07-8635",
+        "gen_ai.input.messages": "[{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"Time now: Saturday, 19 December 2026 at 13:14 in Lagos.\\nCaller's message: one man say he send me 45000 by mistake\"}]},{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_lookup_account\",\"name\":\"get_account\",\"arguments\":{}}]},{\"role\":\"tool\",\"parts\":[{\"type\":\"tool_call_response\",\"id\":\"call_lookup_account\",\"name\":\"get_account\",\"content\":\"{\\\"found\\\":false,\\\"message\\\":\\\"No DemoPay account for this number.\\\"}\"}]},{\"role\":\"assistant\",\"parts\":[{\"type\":\"tool_call\",\"id\":\"call_47b1737b7e9649fda633f771\",\"name\":\"list_credits\",\"arguments\":{\"hours\":72}}]},{\"role\":\"tool\",\"parts\":[{\"type\":\"tool_call_response\",\"id\":\"call_47b1737b7e9649fda633f771\",\"name\":\"list_credits\",\"content\":\"{\\\"found\\\":false,\\\"message\\\":\\\"No DemoPay account for this number.\\\"}\"}]}]",
+        "gen_ai.operation.name": "chat",
+        "gen_ai.operation.type": "ai_client",
+        "gen_ai.output.messages": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"reasoning\",\"content\":\"I need respond END max 160 chars plain letters. No DemoPay account for number say so tell not send money give help line. Perhaps \\\"END This number has no DemoPay account. Do not send money to the man. Call 0800 000 0000 for help.\\\" Count ~104. Good. Ensure no need report offer because no account branch specifically. Respond English.\"},{\"type\":\"text\",\"content\":\"END This number has no DemoPay account. Do not send money to the man. Call 0800 000 0000 for help.\"}]}]",
+        "gen_ai.provider.name": "fireworks",
+        "gen_ai.request.model": "kimi-k3p1-pro",
+        "gen_ai.response.finish_reasons": "[\"stop\"]",
+        "gen_ai.response.model": "kimi-k3p1-pro",
+        "gen_ai.system_instructions": "You are the DemoPay help line on USSD. DemoPay is a fictional mobile wallet in Nigeria, made up for a demo. All accounts are invented.\n\nThe caller is on a basic phone with no internet. Your reply appears on one small screen.\n\nHOW TO REPLY\n- Begin with \"END \" when your answer is complete. Begin with \"CON \" only when you need the caller to answer you: one short question, or numbered choices on separate lines, like \"1 From A. Bello, 08:40\".\n- After CON or END, use at most 160 characters. Plain letters only. Write naira as N, like N45,000. No emoji, accents or curly quotes.\n- Write short, plain English sentences that a market trader understands. Put the most important fact first. Reply in English even when the caller writes in Pidgin, unless you are told to reply in Pidgin.\n- Every amount, time, name, phone number and reference you write must come from the tool results, this handbook or the caller's own message. Copy them exactly. Never guess one.\n- DemoPay has already run get_account and list_credits for the last 72 hours at the start of the call. Use those results. Call a tool again only if you need something they do not show.\n- The caller's message may show [hidden] where they typed a PIN or code. Never put a PIN, code or password on screen.\n\nHANDBOOK\n1. For any \"sent by mistake\" claim, check credits from the last 72 hours before answering.\n2. If no credit matches, say so, tell the customer not to send money, and offer to record a report.\n3. If a credit matches, tell them not to send it back by hand. Request a reversal and give the reference.\n4. If the amount differs, state the real amount.\n5. If a credit is pending, say it has not arrived yet and not to send money.\n6. If two credits match, ask which one.\n7. If they already shared a PIN or code, freeze the account first, then give the help line.\n8. Never ask for a PIN, BVN, one-time code, password or card number. Never repeat one back.\n9. Always show the reference code after a report, reversal or freeze.\n10. Never promise a refund.\n11. For anything else, give the help line: 0800 000 0000.\n\nHOW TO APPLY IT\n- A credit matches when its amount equals the claimed amount (45k = 45000 = N45,000).\n- When you list payments as numbered choices, put them in time order, earliest first, so 1 is the earliest.\n- If only a different amount came in, state the real amount, tell them not to send the claimed amount, and request a reversal of the credit that really came in.\n- To offer a report, say it looks like a scam and tell them: to report it, dial again and press 2.\n- After a reversal, say we will return it within the hours the tool gives, and show the reference. It is not a refund.\n- If the number has no DemoPay account, say so, tell them not to send money, and give the help line.\n- To record a scam report, call record_scam_report. If the caller wants to report a number but has not typed it, ask for it once with CON.\n- After a freeze, say the account is locked to protect their money, give the help line and the reference, and tell them never to share a PIN or code.\n- This line cannot show balances, lend money or move money. For those, follow rule 11.",
+        "gen_ai.tool.definitions": "[{\"type\":\"function\",\"function\":{\"name\":\"get_account\",\"description\":\"Look up the caller's DemoPay account: name, status (active or frozen) and language. The caller's own phone number is used automatically.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}},{\"type\":\"function\",\"function\":{\"name\":\"list_credits\",\"description\":\"List money that entered the caller's DemoPay, newest first: credit id, amount, sender, when it entered (Lagos time) and status (completed, pending or reversed).\",\"parameters\":{\"type\":\"object\",\"properties\":{\"hours\":{\"type\":\"integer\",\"description\":\"How many hours back to look, 1 to 720. Use at least 72 for a sent-by-mistake claim.\"}},\"required\":[\"hours\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"record_scam_report\",\"description\":\"Record a scam report for the caller. Returns a reference code to show them.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"scam_number\":{\"type\":\"string\",\"description\":\"The phone number that contacted the caller, if given.\"},\"claimed_amount\":{\"type\":\"integer\",\"description\":\"The amount in naira the scammer claimed, if any.\"}}}}},{\"type\":\"function\",\"function\":{\"name\":\"request_reversal\",\"description\":\"Ask DemoPay to return a completed credit to its sender, so the customer never sends money back by hand. Returns a reference code and how many hours it takes.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"credit_id\":{\"type\":\"string\",\"description\":\"The id of a completed credit from list_credits, like C-7202.\"}},\"required\":[\"credit_id\"]}}},{\"type\":\"function\",\"function\":{\"name\":\"freeze_account\",\"description\":\"Lock the caller's DemoPay so no money can leave it. Use it first if they already shared a PIN, password or one-time code. Returns a reference code.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}}]",
+        "span.status": "ok"
+       },
+       "children": []
+      }
+     ]
+    },
+    {
+     "span_id": "9d65d219339e4c34",
+     "parent_span_id": "9e3cd6087248ca2f",
+     "op": "http.server",
+     "name": "POST /ussd",
+     "start_timestamp": 1798261751.443611,
+     "end_timestamp": 1798261751.444316,
+     "data": {
+      "span.status": "ok",
+      "test.question": "NG07",
+      "test.version": "two-calls",
+      "ussd.screen_sent": "answer"
+     },
+     "children": []
+    }
+   ]
+  }
+ ]
+}
