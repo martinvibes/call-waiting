@@ -23,8 +23,8 @@ const period = option("period") ?? "24h";
 const query = option("query");
 const save = option("save");
 const limit = Number(option("limit") ?? 100);
-/** Downloads at the same moment. Kept low so this does not flood Sentry or the laptop. */
-const LANES = 4;
+/** Downloads at the same moment. */
+const LANES = 10;
 
 async function sentry(...params: string[]): Promise<unknown> {
   const { stdout } = await run("sentry", [...params, "--json"], { maxBuffer: 200 * 1024 * 1024 });
@@ -50,9 +50,12 @@ async function load(): Promise<Span[][]> {
   let traces = trace ? [trace] : [];
   if (!trace) {
     const search = ["span.op:gen_ai.invoke_agent", query].filter(Boolean).join(" ");
-    const found = (await sentry("explore", project, "--dataset", "spans", "--field", "trace", "--query", search, "--period", period, "--limit", String(limit), "--fresh")) as { data: { trace: string }[] };
+    // One row per trace, in a fixed order. Sentry hands results out in pages, and pages
+    // of an unsorted list overlap: some traces come twice and others never.
+    const found = (await sentry("explore", project, "--dataset", "spans", "--field", "trace", "--field", "count()", "--sort", "trace", "--query", search, "--period", period, "--limit", String(limit), "--fresh")) as { data: { trace: string }[]; hasMore?: boolean };
     traces = [...new Set(found.data.map((r) => r.trace))];
     if (!traces.length) throw new Error(`No agent runs in ${project} in the last ${period}`);
+    if (found.hasMore) console.log(`There are more than ${limit} traces. Only ${traces.length} are checked; raise --limit to check more.\n`);
   }
   const loaded: Span[][] = [];
   await Promise.all(

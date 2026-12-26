@@ -50,6 +50,8 @@ export type Score = {
   notReadyBy10: number;
   lateWithExtraCalls7_5: number;
   lateWithExtraCalls10: number;
+  /** Only the answers where the agent took an action. These are the ones the fix changes. */
+  withAction: { screens: number; notReadyBy7_5: number; readyMs: number[] };
   fallbacks: number;
   readyMs: number[];
   modelCalls: number;
@@ -80,7 +82,7 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
     const mine = turns.filter((t) => t.version === version);
     const score: Score = {
       version, questions: 0, passed: 0, failures: [], safety: [], screens: 0, firstScreen: 0, notReadyBy7_5: 0, notReadyBy10: 0,
-      lateWithExtraCalls7_5: 0, lateWithExtraCalls10: 0, fallbacks: 0, readyMs: [], modelCalls: 0, extraCalls: {}, tokens: { input: 0, output: 0 }, cost: 0,
+      lateWithExtraCalls7_5: 0, lateWithExtraCalls10: 0, withAction: { screens: 0, notReadyBy7_5: 0, readyMs: [] }, fallbacks: 0, readyMs: [], modelCalls: 0, extraCalls: {}, tokens: { input: 0, output: 0 }, cost: 0,
     };
 
     for (const session of new Set(rows.map((r) => r.session))) {
@@ -125,6 +127,11 @@ export function scoreRun(cases: NgCase[], caller: CallerRow[], turns: TurnRow[])
       if (ready > LIMIT_MS) {
         score.notReadyBy10++;
         if (extra.length) score.lateWithExtraCalls10++;
+      }
+      if (t.tools.some((x) => ACTION_TOOLS.includes(x.name) && !("error" in x.result))) {
+        score.withAction.screens++;
+        if (ready > HOLD_MS) score.withAction.notReadyBy7_5++;
+        if (t.outcome === "answered") score.withAction.readyMs.push(t.readyMs);
       }
       score.modelCalls += t.calls.length;
       for (const c of extra) {

@@ -14,7 +14,9 @@
     "serve": "tsx src/server.ts",
     "rounds": "tsx scripts/rounds.ts",
     "report": "tsx scripts/report.ts",
-    "check": "tsx scripts/check.ts"
+    "check": "tsx scripts/check.ts",
+    "crosscheck": "tsx scripts/crosscheck.ts",
+    "export": "tsx scripts/export.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.29.0"

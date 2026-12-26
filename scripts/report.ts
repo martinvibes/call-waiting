@@ -39,6 +39,7 @@ for (const v of scores) {
   console.log(`  first-screen answers   ${of(v.firstScreen, v.screens)}`);
   console.log(`  not ready by 7.5 s     ${of(v.notReadyBy7_5, v.screens)}, ${v.lateWithExtraCalls7_5} of them used an extra model call`);
   console.log(`  not ready by 10 s      ${of(v.notReadyBy10, v.screens)}, ${v.lateWithExtraCalls10} of them used an extra model call`);
+  console.log(`  where it took an action, not ready by 7.5 s: ${of(v.withAction.notReadyBy7_5, v.withAction.screens)}, middle ${s(percentile(v.withAction.readyMs, 0.5))} s`);
   console.log(`  fallbacks              ${v.fallbacks}`);
   console.log(`  ready after            middle ${s(percentile(v.readyMs, 0.5))} s, slowest tenth from ${s(percentile(v.readyMs, 0.9))} s, slowest ${s(Math.max(...v.readyMs))} s`);
   console.log(`  model calls            ${v.modelCalls} for ${v.screens} screens; extra: ${Object.entries(v.extraCalls).map(([k, e]) => `${k} ${e.count} (${s(e.ms / e.count)} s each)`).join(", ") || "none"}`);
@@ -57,6 +58,12 @@ for (const c of cases) {
     const cells = mine.map((t) => `${t.outcome === "fallback" ? "none" : s(t.readyMs)}${"+".repeat(Math.max(0, t.calls.length - 1))}${t.outcome === "fallback" || t.readyMs > 7_500 ? "*" : ""}`);
     console.log(`  ${c.id} ${v.version.padEnd(10)} ${cells.map((x) => x.padStart(6)).join(" ")}`);
   }
+}
+
+console.log("\nwhat every late answer spent its time on");
+for (const t of turns.filter((t) => t.outcome === "answered" && t.readyMs > 7_500).sort((a, b) => a.version.localeCompare(b.version) || b.readyMs - a.readyMs)) {
+  const parts = t.calls.map((c) => `${c.reason} ${s(c.totalMs)} s (first word after ${c.ttftMs === null ? "?" : s(c.ttftMs)} s, ${c.usage?.reasoningTokens ?? "?"} thinking tokens)`);
+  console.log(`  ${t.version.padEnd(10)} ${t.question} round ${t.round}: ${s(t.readyMs)} s = ${parts.join(" + ")}  trace ${t.trace}`);
 }
 
 if (scores.length === 1 && scores[0].version === "two-calls") {

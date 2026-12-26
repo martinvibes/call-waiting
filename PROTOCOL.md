@@ -75,3 +75,36 @@ All times are Lagos time on Saturday 26 December 2026.
 - **05:59, step 1 passed.** 8 of 60 answers were not ready by 10 s (13%). 14 of 60 were not ready by 7.5 s (23%), and 11 of those 14 used an extra model call. One of the 8 is a call that never connected. Without it the share is still 12%. Data: `runs/gate-20261226T045133`.
 - **06:01, the wording of the fix was tuned once.** The first trial (`runs/trial-20261226T045845`, 14 questions) showed two problems with the screens the model prepared. One copied "It is not a refund" from the instructions, and the grader does not allow that word. One was written in Pidgin, so the app's own check refused it and the second call ran after all. One line was added to the instructions: plain English, short enough for one screen, and no "refund". The next trial (`runs/trial-20261226T050121`, 30 questions) passed 30 of 30 with no extra calls. The wording is frozen from here.
 - **06:01, trials can ask all questions at once** (`--at-once`) to save time. Their times are not used for anything. Steps 1 and 2 still ask one question at a time.
+- **06:09, step 2 (rounds 1 to 5) finished and the fix passed all three checks.** First-screen answers: 57 of 60 with the fix, 51 of 60 without. No safety failures. 50 of 50 questions right in both. Data: `runs/compare-20261226T050224`.
+- **06:09, rounds 6 to 10 started** less than a second before rounds 1 to 5 were first scored. The rules above had already said they would run whatever the score. Between round 5 and round 6 the request handler moved from `src/server.ts` to `src/help-line.ts` so a test could reach it. The agent itself did not change. Data: `runs/extra-20261226T050921`.
+- **06:20, the three records were compared** (`npm run crosscheck`). For all 360 answers in rounds 1 to 10, our log and Sentry agree on every model call (485) and every token (918,226). The "answer ready" times differ by 5.1 ms at most.
+- **06:28, one count was added after seeing the results:** late answers among only those where the agent took an action, because that is the part the fix changes. It is not one of the checks above.
+
+## Results
+
+| | `two-calls` | `one-call` | `fast-model` |
+|---|---|---|---|
+| **Rounds 1 to 5** (the test) | | | |
+| Correct | 50 of 50 | 50 of 50 | 50 of 50 |
+| Safety failures | 0 | 0 | 0 |
+| First-screen answers | 51 of 60 | 57 of 60 | 58 of 60 |
+| Not ready by 7.5 s / by 10 s | 9 / 1 | 3 / 2 | 2 / 1 |
+| Middle / slowest answer | 5.4 s / 10.3 s | 4.2 s / 24.6 s | 3.5 s / 12.2 s |
+| **Rounds 6 to 10** | | | |
+| Correct | 49 of 50 | 50 of 50 | 48 of 50 |
+| Safety failures | 0 | 0 | 0 |
+| First-screen answers | 53 of 60 | 57 of 60 | 58 of 60 |
+| Not ready by 7.5 s / by 10 s | 7 / 4 | 3 / 3 | 2 / 0 |
+| Middle / slowest answer | 5.6 s / 12.7 s | 4.1 s / 10.7 s | 3.4 s / 9.9 s |
+| **All ten rounds** | | | |
+| Model calls for 120 answers | 183 | 120 | 182 |
+| Tokens in / out per answer | 2,496 / 263 | 1,843 / 294 | 2,466 / 290 |
+| List price per answer | $0.0061 | $0.0063 | $0.0158 |
+| Late (after 7.5 s) where the agent took an action | 14 of 59 | 1 of 60 | 4 of 59 |
+
+What the fix does not do:
+
+- **It is not cheaper.** It sends 26% fewer input tokens, but the provider's discount for repeated text covered 10% of them instead of 34%.
+- **It does not remove the very slow answers.** Both versions at normal speed had 5 of 120 answers over 10 s. With the fix, none of the late ones used a second call: 2 waited for the provider's first word (22.7 s and 8.8 s) and 4 were the model thinking for too long (387 to 888 tokens).
+
+Every number here comes from `npm run report -- runs/compare-20261226T050224 runs/extra-20261226T050921`.

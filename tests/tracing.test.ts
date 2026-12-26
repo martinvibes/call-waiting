@@ -28,6 +28,15 @@ function sentSpans(): SentSpan[] {
   );
 }
 
+/** Ids, times and sizes are random digits: any 4-digit PIN turns up in them by chance about once in 100 runs. */
+const RANDOM = /^(trace_id|span_id|parent_span_id|event_id|sentry\.segment\.id|sample_rand|start_timestamp|end_timestamp|timestamp|sent_at|app\.memory)$/;
+/** Everything sent, without those. */
+const sentWords = () =>
+  sentBodies
+    .flatMap((body) => body.split("\n").filter(Boolean))
+    .map((line) => JSON.stringify(JSON.parse(line), (key, value) => (RANDOM.test(key) ? undefined : value)))
+    .join("\n");
+
 const usage = { promptTokens: 1000, completionTokens: 50, reasoningTokens: 20, cachedTokens: 0 };
 const reply = (over: Partial<ModelCall>): ModelCall => ({
   content: "", reasoning: "", toolCalls: [], servedModel: "kimi-k3p1-pro", usage, finishReason: "stop", ttftMs: 1, totalMs: 1, model: "accounts/fireworks/models/kimi-k3p1-pro", ...over,
@@ -115,7 +124,8 @@ describe("a late answer, with a PIN in the caller's words", () => {
   it("never sends the PIN or the caller's raw form", () => {
     const everything = sentBodies.join("\n");
     expect(everything).toContain("my pin is [hidden] check my balance");
-    expect(everything).not.toContain(PIN);
+    expect(sentWords()).toContain("my pin is [hidden] check my balance");
+    expect(sentWords()).not.toContain(PIN);
     expect(everything).not.toContain("+2348010000006");
     expect(everything).not.toContain("%2B2348010000006");
   });

@@ -12,3 +12,6 @@ dist/
 
 # private planning notes (not for the public repo)
 docs/superpowers/
+
+# downloaded Sentry traces
+.traces/
