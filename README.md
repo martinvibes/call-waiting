@@ -1,50 +1,114 @@
-# Call Waiting
+<p align="center">
+  <img src="docs/images/logo.svg" width="88" alt="Call Waiting logo: a sun on the horizon" />
+</p>
 
-**Right answer, too late.** An AI help line for basic phones was right in 89 of 90 test calls. But 16 of its 108 answers came too late for the caller.
+<h1 align="center">Call Waiting</h1>
 
-Its Sentry traces showed three reasons. I fixed each one and measured everything again. Now 1 of 108 is late, and an answer costs 18% less.
+<p align="center"><b>Right answer, too late.</b><br/>An AI help line for phones with no internet, and the three problems its Sentry traces showed.</p>
 
-![The same recorded question on two phones. Before the fixes the answer is ready after 13.8 seconds. After them, 5.1 seconds.](docs/images/race.gif)
+<p align="center">
+  <a href="https://youtu.be/19Eb-NGPODs"><img alt="Watch the demo video, 1 minute 54 seconds" src="https://img.shields.io/badge/demo%20video-1%3A54-ffd84a?style=flat-square&labelColor=101738&logo=youtube&logoColor=white" /></a>
+  <a href="https://call-waiting.vercel.app"><img alt="Open the live page" src="https://img.shields.io/badge/live-call--waiting.vercel.app-ffd84a?style=flat-square&labelColor=101738" /></a>
+  <a href="#results"><img alt="Late answers went from 16 to 1 of 108" src="https://img.shields.io/badge/late%20answers-16%20to%201%20of%20108-a5dcf7?style=flat-square&labelColor=101738" /></a>
+  <a href="#results"><img alt="Each answer costs 18 percent less" src="https://img.shields.io/badge/cost-18%25%20less-a5dcf7?style=flat-square&labelColor=101738" /></a>
+  <a href="#run-it-yourself"><img alt="209 tests passing" src="https://img.shields.io/badge/tests-209%20passing-a5dcf7?style=flat-square&labelColor=101738" /></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-a5dcf7?style=flat-square&labelColor=101738" /></a>
+</p>
 
-**[Open the live page](https://call-waiting.vercel.app/)** | [Check your own agent](#check-your-own-agent) | [Test rules and full results](PROTOCOL.md)
+<p align="center">
+  <a href="https://call-waiting.vercel.app"><b>Live page</b></a> ·
+  <a href="https://youtu.be/19Eb-NGPODs"><b>Demo video</b></a> ·
+  <a href="#what-the-traces-showed"><b>What the traces showed</b></a> ·
+  <a href="#results"><b>Results</b></a> ·
+  <a href="#check-your-own-agent"><b>Check your own agent</b></a> ·
+  <a href="PROTOCOL.md"><b>Test rules</b></a>
+</p>
 
-In this repo: the traced agent, the three fixes, every recorded answer, and a small checker that looks for the same waste in other agents traced with Sentry.
+<p align="center">
+  <a href="https://call-waiting.vercel.app"><img src="docs/images/cover.png" width="100%" alt="The same question on two phones. Before: right answer, too late, 13.8 seconds. After: right answer, on time, 5.1 seconds." /></a>
+</p>
 
-## The problem
+A stranger calls: "I sent you N50,000 by mistake. Please send it back." Your phone has no internet. You dial a short code,
+type what happened, and an AI checks your wallet and answers on one small screen.
 
-Basic phones have no internet. People reach services on them by dialling a short code, and each reply has about 10 seconds to arrive ([Ontech](https://ussd.ontech.co.zm/integration-guide) and [Kairos Afrika](https://docs.kairosafrika.com/ussd-api/endpoint/webhook-response) both tell their developers this).
+The phone network allows about 10 seconds for each reply. The AI was right in 89 of 90 test calls, but 16 of its 108 answers
+came too late. Its Sentry traces showed three reasons:
 
-The help line is for a made-up mobile wallet called DemoPay. A typical caller has just been told: "I sent you N50,000 by mistake, send it back." They type what happened in their own words. The AI looks at the account, acts if it has to, and answers on one small screen.
+| What the traces showed | The fix | What changed |
+|---|---|---|
+| **A second AI call that only copied** a reference our own code had made | The AI writes the reply once and leaves blanks. Code fills them in | Late answers: **16 to 1** of 108 |
+| **Too much thinking** before a one-screen answer | `reasoning_effort: low` | Middle answer: **4.3 s to 3.3 s** |
+| **Our own safety check refused good answers**, because it did not know Pidgin | The check now knows Pidgin | Good answers refused: **8 to 0** of 36 |
 
-If the answer is not ready after 7.5 seconds, the caller gets this instead:
+Built for the **[DEV x Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)**.
 
-> Still checking your account. Do not send any money yet.
-> 1 Show my answer
+> Every answer, time and token here comes from a real recorded AI call, made on 26 December 2026.
+> The wallet, DemoPay, is made up. No real money and no real callers are involved.
 
-That keeps the call alive. But the caller still has no answer, and a stranger may be pushing them to pay. So here, "late" means not ready by 7.5 seconds.
+---
 
-## Three things the traces showed
+## Demo video
+
+<p align="center">
+  <a href="https://youtu.be/19Eb-NGPODs"><img src="https://img.youtube.com/vi/19Eb-NGPODs/maxresdefault.jpg" width="100%" alt="Watch the Call Waiting demo video on YouTube" /></a>
+</p>
+
+**[Watch it on YouTube](https://youtu.be/19Eb-NGPODs)**, 1 minute 54 seconds.
+
+| Time | What it shows |
+|---|---|
+| [0:00](https://youtu.be/19Eb-NGPODs?t=0) | A stranger calls |
+| [0:13](https://youtu.be/19Eb-NGPODs?t=13) | The problem: the network waits about 10 seconds |
+| [0:20](https://youtu.be/19Eb-NGPODs?t=20) | One real call, at real speed |
+| [0:40](https://youtu.be/19Eb-NGPODs?t=40) | Its trace in Sentry: where 13.8 seconds went |
+| [0:53](https://youtu.be/19Eb-NGPODs?t=53) | Fix 1 and fix 2 |
+| [1:04](https://youtu.be/19Eb-NGPODs?t=64) | The same question again, and all 216 answers |
+| [1:18](https://youtu.be/19Eb-NGPODs?t=78) | Fix 3: the safety check that did not know Pidgin |
+| [1:31](https://youtu.be/19Eb-NGPODs?t=91) | The live page and the checker |
+
+## 60-second tour for judges
+
+No login, no key, nothing to install.
+
+1. Open **[call-waiting.vercel.app](https://call-waiting.vercel.app)** and press **Play**. Two phones get the same question.
+   The sun goes down while the caller waits, and it sets at 10 seconds.
+2. Scroll down to see where the time went, and what the second AI call added: `RV-1572` and `24`.
+3. In **Every answer, from noon to night**, press any dot. It replays that recorded call.
+4. In **Is your agent copying too?**, press **An ordinary shop agent**. The checker finds a wasted call in an agent that has
+   nothing to do with this one.
+5. Got a Sentry trace of your own? Paste it there. It is checked inside your browser and sent nowhere.
+
+## See it
+
+<p align="center"><img src="docs/images/race.gif" width="100%" alt="The same recorded question on two phones. Before the fixes the answer is ready after 13.8 seconds. After them, 5.1 seconds." /></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/race.png" alt="Two phones. The left one shows Still checking at 8.5 seconds, the right one answered at 5.1 seconds" /><br/><sub><b>The race.</b> Real recorded calls, played at their real speed.</sub></td>
+    <td width="50%"><img src="docs/images/check-page.png" alt="The checker on the page, with its verdict on one trace" /><br/><sub><b>The checker.</b> Paste a trace. It marks what an AI call only copied.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/late-answers.png" alt="Every answer as a dot, by how long it took. Before: 16 of 108 late. After: 1 of 108." /><br/><sub><b>Every answer.</b> 108 before, 108 after the first two fixes. White means late.</sub></td>
+    <td><img src="docs/images/pidgin.png" alt="No ever share your PIN or code. Fix 3: now it knows that no ever means never. Good answers refused: 0 of 36" /><br/><sub><b>The third fix.</b> "No ever" means "never". The check did not know.</sub></td>
+  </tr>
+</table>
+
+## What the traces showed
 
 ### 1. The AI was called twice, just to copy
 
-One real call from the test. The caller was told N50,000 had been sent. Only N5,000 came in.
+<p align="center"><img src="docs/images/trace.png" width="100%" alt="One Sentry trace, drawn as bars. The first AI call solved it in 5.5 seconds. The second took 8.3 seconds." /></p>
 
-```
-POST /ussd                             7.5 s   sent the "Still checking" screen
-├─ invoke_agent DemoPay help line     13.8 s
-│  ├─ execute_tool get_account
-│  ├─ execute_tool list_credits
-│  ├─ chat kimi-k3p1-pro               5.5 s   agent.call.reason = first
-│  ├─ execute_tool request_reversal            returned RV-1572 and 24 hours
-│  └─ chat kimi-k3p1-pro               8.3 s   agent.call.reason = after_action
-└─ POST /ussd                          4.3 s   the caller pressed 1
-```
-
-After the first AI call, the agent knew everything on the final screen except two things: the reference and the number of hours. Our own code makes both. The second AI call took 8.3 seconds to write them out:
+This caller was told that N50,000 was sent to them. Only N5,000 came in. After the first AI call, the agent knew everything on
+the final screen except two things: the reference and the number of hours. Our own code makes both. The second call took 8.3
+seconds to write them out:
 
 > No N50,000 came in. Only N5,000 from A. Bello did. Do not send money. We will return it within **24** hours. Ref: **RV-1572**
 
-**The fix:** the AI writes the caller's screen in the same call that asks for the action. It leaves blanks for what it cannot know yet, and code fills them in. This is what it sends now:
+It was not one bad call. The AI took an action in 54 of the 108 answers. All 54 needed a second call, and all 54 only copied.
+
+**The fix:** the AI writes the caller's screen in the same call that asks for the action, and leaves blanks for what it cannot
+know yet.
 
 ```json
 {
@@ -53,33 +117,63 @@ After the first AI call, the agent knew everything on the final screen except tw
 }
 ```
 
-And this is the code that finishes it, from [src/lib/one-call.ts](src/lib/one-call.ts):
-
-```ts
-let reply = args.screen.replace(/\{REF\}/gi, result.reference);
-if (typeof result.return_within_hours === "number") reply = reply.replace(/\{HOURS\}/gi, String(result.return_within_hours));
-return /[{}]/.test(reply) ? { why: "a blank was left unfilled" } : { reply };
-```
-
-The finished screen goes through the same safety checks as any other. If the action is refused, a blank is left over, or a check fails, the agent goes back to asking the AI again.
+Code fills them in ([src/lib/one-call.ts](src/lib/one-call.ts)), and the finished screen goes through the same safety checks as
+any other. If the action is refused, a blank is left over or a check fails, the agent asks the AI again, like before.
 
 ### 2. The AI was thinking for too long
 
 With one call left, the traces of the answers that were still late showed long thinking, or a long wait for the first word.
 
-**The fix:** think less (`reasoning_effort: low`). The AI writes 41% fewer tokens, and the middle answer went from 4.3 to 3.3 seconds.
+**The fix:** `reasoning_effort: low`. The AI writes 41% fewer tokens and is right just as often.
 
-I also tried asking a second time when the first call hung. It won 3 of 43 races, so by a rule written before the test, I took it out again.
+I also tried asking a second time when the first call was slow. It won 3 of 43 races, so by a rule written before the test, I
+took it out again.
 
 ### 3. Our own safety check refused good answers
 
-The last late answer was our own mistake. The AI had warned a caller in Pidgin: "No ever share your PIN or code." "No ever" means "never". Our check, which stops screens that ask for a PIN, did not know that. It refused the warning, and the caller waited for more AI calls.
+The last late answer was our own mistake. The AI had warned a caller in Pidgin: "No ever share your PIN or code." Our check,
+which stops screens that *ask* for a PIN, did not know that "no ever" means "never". It refused the warning twice, and the
+caller waited 10.4 seconds.
 
-**The fix:** the check now knows Pidgin ([src/lib/checks.ts](src/lib/checks.ts)). "No wahala, send your PIN" is still refused, and the tests hold eight sentences like it.
+**The fix:** the check now knows Pidgin ([src/lib/checks.ts](src/lib/checks.ts)). "No wahala, send your PIN" is still refused,
+and the tests hold eight sentences like it.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Caller
+    participant H as Help line
+    participant A as AI (Kimi K3.1 Pro)
+    participant S as Sentry
+
+    C->>H: "a woman said she sent me 50000 in error"
+    H->>H: Look up the account and the last credits
+    H->>A: One call, with the question and the facts
+    A-->>H: The action to take, and the reply with {REF} and {HOURS} left blank
+    H->>H: Take the action, fill the blanks, check the screen
+    alt ready within 7.5 seconds
+        H-->>C: The answer
+    else not ready yet
+        H-->>C: Still checking. Press 1 for your answer
+        C->>H: 1 (joins the same trace)
+        H-->>C: The answer
+    end
+    H-)S: Every step, as spans in one trace
+```
+
+"Still checking" keeps the call alive. But the caller has no answer yet, and a stranger may be pushing them to pay. So here,
+**late** means not ready by 7.5 seconds.
+
+The 10-second limit is what companies that connect apps to these phone menus tell their developers:
+[Ontech](https://ussd.ontech.co.zm/integration-guide) and
+[Kairos Afrika](https://docs.kairosafrika.com/ussd-api/endpoint/webhook-response) both publish it.
 
 ## Results
 
-The rules, and what would count as a pass, were written down before each test: see [PROTOCOL.md](PROTOCOL.md). All versions got each question at the same moment.
+The rules, and what would count as a pass, were written down before each test. Every version got each question at the same
+moment. All of it is in [PROTOCOL.md](PROTOCOL.md).
 
 **The first two fixes.** Ten questions, nine rounds, 108 answers for each version:
 
@@ -94,8 +188,6 @@ The rules, and what would count as a pass, were written down before each test: s
 | Tokens sent / written per answer | 2,470 / 265 | 1,843 / 273 | 1,865 / 161 |
 | List price per answer | $0.0061 | $0.0061 | **$0.0050** |
 
-![Every answer as a dot, by how long it took. Before: 16 of 108 late. After the first two fixes: 1 of 108.](docs/images/late-answers.png)
-
 **The third fix.** Only the question that went wrong, 36 times with each check:
 
 | | Old check | Check that knows Pidgin |
@@ -105,110 +197,105 @@ The rules, and what would count as a pass, were written down before each test: s
 | AI calls | 52 | 36 |
 | Screens that ask for a PIN | 0 | 0 |
 
-"Before" is the agent I published on 21 December with one change: the AI runs at normal speed instead of ultra-fast.
+**Paying more was hiding it.** "Before" is the agent I published on 21 December with one change: the AI runs at normal speed.
+The published one used Fireworks' ultra-fast tier, at 2.5 times the price per token. In an earlier test it cost $0.0158 per
+answer and made the same kind of extra call in 62 of 182 AI calls. The speed just hid them. The version with the fixes costs
+less than a third of that.
 
-### Paying more was hiding it
+## How Sentry is used
 
-The agent I published ran on Fireworks' ultra-fast tier, which costs 2.5 times as much per token. In an earlier test it cost $0.0158 per answer, and 62 of its 182 AI calls were the same kind of extra call. The speed just hid them. The version with the fixes costs $0.0050, less than a third of that.
-
-## What the fixes do not do
-
-- **They cannot help when the AI service itself is stuck.** In an earlier round, one caller waited 13 to 16 seconds whichever version answered.
-- **The 10-second result is not proven.** 4 against 1 is too few to say. The 7.5-second result is: 16 against 1 (p = 0.0002).
-- **All three fixes together had only a short practice run**, 36 answers with all the questions asked at once: 29 of 30 questions right, none late, no extra calls.
-- **It was tested on ten questions, repeated.** They are not 108 different callers, and the phone network's own delay is not included.
+| Piece | What it does here |
+|---|---|
+| **Spans** | The agent talks to Fireworks through its own small client, which automatic tracing cannot see. So the spans are made by hand, with Sentry's own names for AI agents: `invoke_agent`, `chat` and `execute_tool`. Each `chat` carries its tokens, price, messages and time to the first word. [src/trace/spans.ts](src/trace/spans.ts) |
+| **`agent.call.reason`** | Every AI call says why it was made: `first`, `after_action`, `after_lookup`, `after_refusal`, `rewrite` or `second_try`. Anything except `first` is an extra wait or an extra cost. This one attribute found the first and the third problem. |
+| **One trace per wait** | "Still checking" can go out while the agent is still working. When the caller presses 1, that request joins the same trace. [src/trace/request.ts](src/trace/request.ts) |
+| **Releases and environments** | Each version is a release, each part of the test an environment. A dashboard puts them side by side, and its numbers match the first table above. |
+| **Conversations** | Each phone call has a conversation id, so Sentry shows what the caller typed and what they got. |
+| **Checked against our own log** | For steps 2 to 5 of the test, all 1,391 answers in our log are in Sentry too, with exactly the same number of tokens (3,289,233). The times differ by 6.9 ms at most. |
+| **No PINs** | Automatic web tracing also records the raw form of a request, and a caller may have typed a PIN in it. That part is switched off. [A test](tests/tracing.test.ts) sends a PIN and a phone number and checks that neither leaves. |
 
 ## Check your own agent
 
-The checker looks at every AI call that comes after a tool and asks one thing: did the AI add anything, or only copy what the tool had just returned? It compares words. It uses no AI, and it only reads.
+The checker looks at every AI call that comes after a tool and asks one thing: did the AI add anything, or only copy what the
+tool had just returned? It compares words. It uses no AI, and it only reads.
 
-<img src="docs/images/checker.png" width="560" alt="The checker's verdict on one trace: 8.3 of 13.8 seconds went on a call that told the user nothing new. The copied values, 24 and RV-1572, are marked." />
+<p align="center"><img src="docs/images/checker.png" width="560" alt="The checker's verdict on one trace: 8.3 of 13.8 seconds went on a call that told the user nothing new. The copied values, 24 and RV-1572, are marked." /></p>
 
-There are three ways to run it. Your traces need to hold the messages and tool results.
+**One trace:** paste it into the [live page](https://call-waiting.vercel.app/#check).
 
-**On the page.** Paste one trace into the [live page](https://call-waiting.vercel.app/#check). It is checked inside your browser and sent nowhere.
+**A whole Sentry project**, with one file:
 
-**With one file, for a whole Sentry project:**
-
-```
+```sh
+npm install -g sentry && sentry auth login      # Sentry's own command line tool
 curl -O https://call-waiting.vercel.app/check.mjs
 node check.mjs your-org/your-project
 ```
 
-**From this repo:**
+It also works on agents it has never seen. [examples/mug-shop](examples/mug-shop) is an ordinary agent built with the Vercel AI
+SDK. The checker found one wasted call in it: 2.1 seconds to copy a refund number.
 
-```
-npm run check -- your-org/your-project --period 24h
-```
+Your traces need to hold the messages and tool results. A verdict is a reason to look at a call, not proof that the call can go.
 
-The last two use Sentry's own command line tool. Install it with `npm install -g sentry` and sign in with `sentry auth login`.
+## Honest limits
 
-It also works on agents it has never seen. [examples/mug-shop](examples/mug-shop) is an ordinary agent built with the Vercel AI SDK. The checker found one wasted call in it: 2.1 seconds to copy a refund number.
-
-A verdict is a reason to look at a call, not proof that the call can go.
-
-## How Sentry is used
-
-**Spans.** The agent talks to Fireworks through its own small client, which Sentry's automatic tracing cannot see. So the spans are made by hand, with Sentry's own names for AI agents: `invoke_agent`, `chat` and `execute_tool`. Each `chat` span carries its tokens, the time to the first word, the messages and its price. See [src/trace/spans.ts](src/trace/spans.ts).
-
-**The attribute that found the first problem.** Every AI call records why it was made, in `agent.call.reason`: `first`, `after_action`, `after_lookup`, `after_refusal`, `rewrite` or `second_try`. Anything except `first` is an extra wait or an extra cost. The third problem showed up as `rewrite`.
-
-**One trace holds everything the caller waited for.** A "Still checking" screen can go out while the agent is still working. The agent's span keeps running, and when the caller presses 1, that request joins the same trace. See [src/trace/request.ts](src/trace/request.ts).
-
-**Before and after.** Each version is its own release, such as `demopay-help-line@one-call`. Each part of the test is its own environment. A dashboard puts the versions side by side, and its numbers match the first table above.
-
-**Conversations.** Each phone call sets a conversation id, so Sentry's Conversations page shows what the caller typed and what they got.
-
-**Checked against our own logs.** The server keeps its own record, and the test caller has its own clock. For steps 2 to 5 of the test, all 1,391 answers in our log are in Sentry too, with exactly the same number of tokens (3,289,233). The times differ by 6.9 ms at most.
-
-**Keeping PINs out.** Sentry's automatic web tracing also records the raw form of a request, and a caller may have typed a PIN in it. We switch that part off and make our own span for each request. [A test](tests/tracing.test.ts) sends a PIN through the real handler and checks that neither the PIN nor the phone number leaves.
+- **The fixes cannot help when the AI service itself is stuck.** In an earlier round, one caller waited 13 to 16 seconds
+  whichever version answered.
+- **The 10-second result is not proven.** 4 against 1 is too few to say. The 7.5-second result is: 16 against 1 (p = 0.0002).
+- **All three fixes together had only a short practice run**, 36 answers with all the questions asked at once: 29 of 30
+  questions right, none late, no extra calls.
+- **It was tested on ten questions, repeated.** They are not 108 different callers.
+- **The phone network is simulated.** A test program sends the same form that Africa's Talking, a company that connects apps to
+  phone networks, would send. The network's own delay is not included.
+- **The page replays recorded calls.** It does not call an AI.
 
 ## Run it yourself
 
 Needs Node 22.12 or newer. These commands need no keys and cost nothing.
 
-```
+```sh
 npm install
-npm test
-npm run report -- runs/third-20261226T091729 runs/third-20261226T092617
-npm run report -- runs/pidgin-20261226T093430
-```
-
-The two reports print the two tables above from the saved runs.
-
-The page:
-
-```
-cd site
-npm install
-npm run dev
+npm test                                                                          # 209 tests
+npm run report -- runs/third-20261226T091729 runs/third-20261226T092617           # the first results table
+npm run report -- runs/pidgin-20261226T093430                                     # the second one
+cd site && npm install && npm run dev                                             # the page
 ```
 
 To make new recordings you need your own Fireworks key. Put `SENTRY_DSN=...` in a file called `.env.local`, then:
 
-```
+```sh
 FIREWORKS_API_KEY=... npm run rounds -- --phase trial --versions two-calls,one-call-pidgin --rounds 1
 ```
 
 One round of two versions is 24 answers, about $0.15 at list prices.
 
+## What is in this repo
+
+| Path | What |
+|---|---|
+| `src/lib/` | The agent: its loop, the wallet's tools, the safety checks, and the fixes |
+| `src/trace/` | The Sentry spans |
+| `src/check/`, `scripts/check.ts` | The checker |
+| `src/report/`, `scripts/` | The test caller, the scoring, and the comparison of our log with Sentry |
+| `benchmark/`, `data/` | The ten questions and the made-up accounts |
+| `runs/` | Every recorded answer |
+| `site/` | The live page |
+| `examples/mug-shop/` | The ordinary agent the checker was tried on |
+| [`PROTOCOL.md`](PROTOCOL.md) | The rules, every change with its time, and the full results |
+
 ## Where it came from
 
-This started as [Ten Seconds](https://github.com/martinvibes/ten-seconds), which I built from 19 to 21 December for the Fireworks Ultra-fast Buildathon. That project made the help line work. This one is about finding out, with traces, where its time went.
+This started as [Ten Seconds](https://github.com/martinvibes/ten-seconds), which I built from 19 to 21 December for the
+Fireworks Ultra-fast Buildathon. That project made the help line work. This one is about finding out, with traces, where its
+time went.
 
 | | |
 |---|---|
 | **Unchanged** | the ten questions and their grader, the made-up accounts, the wallet's tools, the AI's instructions and the PIN filter |
-| **Changed** | the agent's loop (`src/lib/engine.ts`), its store (`src/lib/store.ts`), the client for the AI (`src/lib/fireworks.ts`) and the screen checks (`src/lib/checks.ts`) |
-| **New** | the tracing (`src/trace`), the first fix (`src/lib/one-call.ts`), the second try that was taken out (`src/lib/second-try.ts`), the checker (`src/check`), the test caller, scoring and cross-check (`scripts`, `src/report`), the page (`site`), the example agent and the recorded runs |
+| **Changed** | the agent's loop, its store, the client for the AI, and the screen checks |
+| **New** | the tracing, the fixes, the checker, the test caller, scoring and cross-check, the page, the video, the example agent and the recorded runs |
 
-## What is real and what is not
+The agent is a small loop in TypeScript, with no framework. Built with [Claude Code](https://claude.com/claude-code).
 
-- **Real:** every answer, time and token. They were recorded on 26 December 2026, from a laptop in Lagos.
-- **Made up:** DemoPay, its accounts and its callers. No real money is involved.
-- **Simulated:** the phone network. A test program sends the same form that Africa's Talking, a company that connects apps to phone networks, would send.
-- **Recorded, not live:** the page replays saved calls at their real speed. It does not call an AI.
+## Licence
 
-The AI is Kimi K3.1 Pro on Fireworks. The agent is a small loop in TypeScript, with no framework.
-
-Built with [Claude Code](https://claude.com/claude-code). MIT licence.
+[MIT](LICENSE). The Gabarito and Jersey 10 typefaces are under the SIL Open Font License.

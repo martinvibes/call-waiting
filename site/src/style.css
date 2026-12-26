@@ -261,6 +261,7 @@ footer :focus-visible { outline-color: #fff; }
   .stage { --ground: 13rem; --pw: min(43vw, 13rem); --ph: calc(var(--pw) * 1.72); --go: 6rem; --disc: 20rem; --go-y: 0.6rem; min-height: 44rem; }
   .top { padding: 1.1rem 1.25rem; }
   .top nav { gap: 0.9rem; font-size: 1rem; }
+  .top nav .wide { display: none; }
   .title { inset-block-start: 3.8rem; }
   .title p { margin-top: 0.8rem; font-size: 1.0625rem; }
   .clock { font-size: 4rem; }
