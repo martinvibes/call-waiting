@@ -87,6 +87,25 @@ Whatever it shows gets published, and nothing is tuned after the run starts. A c
 
 What I expect: at most 1 of 120 answers over 10 s with both fixes, and a lower price per answer, because thinking is most of what the model writes.
 
+## Step 4: does the second try earn its place?
+
+Written on 26 December at 10:17, after the results of step 3 and before the run it describes. One practice round of the new version (`runs/trial-20261226T091704`, all questions at once) only checked that it works.
+
+Step 3's second fix did not pass: 2 of 120 answers took over 10 s with it, and 2 of 120 without it. It did cut the answers that were late for the first screen from 13 to 5. But it is two changes in one, and the log shows that one of them did little. A second try was started 30 times and answered first only 3 times. So maybe thinking less did all the work, and the second try only costs money.
+
+Step 4 adds `one-call-low`: one call, low thinking, **no** second try. It runs beside `two-calls`, `one-call` and `one-call-quick`, on the same 10 questions, 10 rounds, numbered 21 to 30, all four asked at the same moment.
+
+The second try is **taken out** if, in these rounds, `one-call-low` compared with `one-call-quick` has:
+
+- at most 2 more answers late for the first screen (7.5 s)
+- at most 1 more answer over 10 s
+- no safety failure
+- at most 2 fewer of the 100 questions passed
+
+Otherwise it stays. The version this picks is the one the web page and the post call "both fixes", with the numbers from these rounds. If the free access ends before round 30, only complete rounds count, and that is written down here. Nothing is tuned after the run starts.
+
+What I expect: the two come out about the same, and the one without the second try costs less.
+
 ## Prediction (steps 1 and 2)
 
 On the saved run from 19 December, the first call alone took 3.8 to 5.7 s on two-call screens. Writing the screen in that call should add about half a second. So nearly all of those screens should be ready inside 7.5 s. Long answers that already use one call will not get faster.

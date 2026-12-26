@@ -15,6 +15,8 @@ export const VERSIONS = {
   "fast-model": { model: MODELS.thinker, style: "two-calls" },
   /** Both fixes: one call, less thinking, and a second try when that call is stuck. */
   "one-call-quick": { model: MODELS.normalSpeed, style: "one-call", effort: "low", secondTry: WATCH },
+  /** The same without the second try, to see whether the second try earns its place. */
+  "one-call-low": { model: MODELS.normalSpeed, style: "one-call", effort: "low" },
   /** Only the second fix, to see what each of them does. */
   "two-calls-quick": { model: MODELS.normalSpeed, style: "two-calls", effort: "low", secondTry: WATCH },
 } as const satisfies Record<string, Setup>;

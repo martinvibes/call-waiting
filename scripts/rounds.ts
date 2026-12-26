@@ -18,7 +18,7 @@ import { FIXED_SCREENS } from "../src/lib/screens";
 import { isVersionName, type VersionName } from "../src/versions";
 
 /** First minute after 13:00 for each phase, so no two runs ever send the same prompt. */
-const PHASE_MINUTE: Record<string, number> = { gate: 0, compare: 10, extra: 30, trial: 50, second: 120 };
+const PHASE_MINUTE: Record<string, number> = { gate: 0, compare: 10, extra: 30, trial: 50, second: 120, third: 180 };
 /** How long the caller takes to press 1 after a "still checking" screen. */
 const PRESS_AFTER_MS = 2_000;
 /** Everything together stops here, at list prices, in case a loop runs away. */
