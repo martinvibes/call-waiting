@@ -1,0 +1,18 @@
+{
+  "phase": "trial",
+  "versions": [
+    "one-call"
+  ],
+  "rounds": 2,
+  "firstRound": 1,
+  "questions": [
+    "NG02",
+    "NG03",
+    "NG05",
+    "NG06",
+    "NG07",
+    "NG09",
+    "NG10"
+  ],
+  "startedAt": "2026-12-26T04:58:45.899Z"
+}

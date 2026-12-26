@@ -69,4 +69,9 @@ On the saved run from 19 December, the first call alone took 3.8 to 5.7 s on two
 
 ## Changes
 
-None yet.
+All times are Lagos time on Saturday 26 December 2026.
+
+- **05:57, while step 1 was running.** The second check in step 1 says "those late answers". The scoring code takes that as every answer not ready by 7.5 s, the stricter reading. Written before the last round finished.
+- **05:59, step 1 passed.** 8 of 60 answers were not ready by 10 s (13%). 14 of 60 were not ready by 7.5 s (23%), and 11 of those 14 used an extra model call. One of the 8 is a call that never connected. Without it the share is still 12%. Data: `runs/gate-20261226T045133`.
+- **06:01, the wording of the fix was tuned once.** The first trial (`runs/trial-20261226T045845`, 14 questions) showed two problems with the screens the model prepared. One copied "It is not a refund" from the instructions, and the grader does not allow that word. One was written in Pidgin, so the app's own check refused it and the second call ran after all. One line was added to the instructions: plain English, short enough for one screen, and no "refund". The next trial (`runs/trial-20261226T050121`, 30 questions) passed 30 of 30 with no extra calls. The wording is frozen from here.
+- **06:01, trials can ask all questions at once** (`--at-once`) to save time. Their times are not used for anything. Steps 1 and 2 still ask one question at a time.

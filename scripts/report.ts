@@ -54,7 +54,7 @@ for (const c of cases) {
   for (const v of scores) {
     const mine = turns.filter((t) => t.version === v.version && t.question === c.id);
     if (!mine.length) continue;
-    const cells = mine.map((t) => `${t.outcome === "fallback" ? "none" : s(t.readyMs)}${"+".repeat(t.calls.length - 1)}${t.outcome === "fallback" || t.readyMs > 7_500 ? "*" : ""}`);
+    const cells = mine.map((t) => `${t.outcome === "fallback" ? "none" : s(t.readyMs)}${"+".repeat(Math.max(0, t.calls.length - 1))}${t.outcome === "fallback" || t.readyMs > 7_500 ? "*" : ""}`);
     console.log(`  ${c.id} ${v.version.padEnd(10)} ${cells.map((x) => x.padStart(6)).join(" ")}`);
   }
 }

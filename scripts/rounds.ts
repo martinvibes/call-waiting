@@ -7,6 +7,8 @@
 //
 // Options: --case NG01,NG02   only these questions
 //          --first-round 6    number the rounds from here
+//          --at-once          trial only: ask every question at the same moment. Quick,
+//                             but the times mean nothing, so real runs cannot use it.
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -76,6 +78,8 @@ async function main() {
   const rounds = Number(option("rounds") ?? 1);
   const firstRound = Number(option("first-round") ?? 1);
   const wanted = option("case")?.split(",");
+  const atOnce = process.argv.includes("--at-once");
+  if (atOnce && phase !== "trial") throw new Error("--at-once is for trials only: real runs time one question at a time");
 
   const file = JSON.parse(readFileSync("benchmark/ng_ussd.json", "utf8")) as { fixed_now: string; cases: NgCase[] };
   const cases = file.cases.filter((c) => !wanted || wanted.includes(c.id));
@@ -84,7 +88,7 @@ async function main() {
   if (existsSync(`${runDir}/caller.jsonl`)) throw new Error(`${runDir} already has a run in it`);
   mkdirSync(runDir, { recursive: true });
   const save = (row: Record<string, unknown>) => appendFileSync(`${runDir}/caller.jsonl`, JSON.stringify(row) + "\n");
-  const meta = { phase, versions, rounds, firstRound, questions: cases.map((c) => c.id), startedAt: started.toISOString() };
+  const meta = { phase, versions, rounds, firstRound, atOnce, questions: cases.map((c) => c.id), startedAt: started.toISOString() };
   writeFileSync(`${runDir}/meta.json`, JSON.stringify(meta, null, 2) + "\n");
 
   const lines = await Promise.all(versions.map((v, i) => startLine(v as VersionName, 4101 + i, phase, runDir)));
@@ -134,7 +138,7 @@ async function main() {
       // Start each round at a different question, so no question is always first.
       const shift = ((r - 1) * 2) % cases.length;
       const order = [...cases.slice(shift), ...cases.slice(0, shift)];
-      for (const c of order) {
+      const ask = async (c: NgCase) => {
         // Every version gets the same question at the same moment, so a slow
         // minute at the provider hits all of them.
         const done = await Promise.all(
@@ -145,11 +149,14 @@ async function main() {
           }),
         );
         console.log(`  ${c.id}  ${done.join("  |  ")}`);
+      };
+      for (const group of atOnce ? [order] : order.map((c) => [c])) {
+        await Promise.all(group.map(ask));
         const state = await Promise.all(lines.map(health));
         if (state.some((s) => s.limitReached)) stopped = "the provider said the usage limit is reached";
         if (state.reduce((sum, s) => sum + s.listCost, 0) > MAX_LIST_COST) stopped = "the cost guard was reached";
         if (stopped) {
-          save({ at: "stopped", phase, round: r, question: c.id, reason: stopped });
+          save({ at: "stopped", phase, round: r, question: group.map((c) => c.id).join(","), reason: stopped });
           break;
         }
       }

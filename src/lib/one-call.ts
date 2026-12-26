@@ -35,6 +35,7 @@ export const ONE_CALL_PROMPT = `${SYSTEM_PROMPT}
 
 SCREENS FOR ACTIONS
 - request_reversal, freeze_account and record_scam_report each need a screen: the full reply the caller will see if the action works. Write it when you call the tool.
+- Every rule above applies to that screen too: plain English, and short enough for one screen. Do not use the word refund on it.
 - You do not have the reference or the hours yet, so write {REF} and {HOURS} in their place. DemoPay fills them in and shows the screen at once. You are not asked again.
 - Call only one of these tools at a time.`;
 
