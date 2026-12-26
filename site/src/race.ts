@@ -41,7 +41,7 @@ export function makeRace(data: Recordings) {
   const makeHalf = (side: (typeof SIDES)[number]) => {
     const phone = makePhone();
     const clock = el("p", { class: "clock", attrs: { "aria-hidden": "true" } });
-    const name = el("h2");
+    const name = el("h3");
     const said = el("p");
     const stars = el("div", { class: "stars" });
     const root = el(
@@ -146,7 +146,8 @@ export function makeRace(data: Recordings) {
     frame = requestAnimationFrame(tick);
   }
 
-  function choose(next: Partial<Pick>) {
+  /** `link: false` leaves the address bar alone, for the call the page opens with. */
+  function choose(next: Partial<Pick>, link = true) {
     picked = { ...picked, rival: BEST, ...next };
     pair = { before: find("two-calls", picked).answers[picked.part], after: find(picked.rival, picked).answers[picked.part] };
     halves.before.name.textContent = NAMES["two-calls"];
@@ -156,7 +157,7 @@ export function makeRace(data: Recordings) {
     const { question, part, round, rival } = picked;
     const opening = question === FIRST.question && part === FIRST.part && round === FIRST.round && rival === FIRST.rival;
     note.textContent = opening ? "A real recorded call, one of the 16 that came too late" : "A real recorded call";
-    history.replaceState(null, "", `#call=${picked.question}.${picked.part + 1}.${picked.round}${picked.rival === BEST ? "" : `.${picked.rival}`}`);
+    if (link) history.replaceState(null, "", `#call=${picked.question}.${picked.part + 1}.${picked.round}${picked.rival === BEST ? "" : `.${picked.rival}`}`);
   }
 
   byId<HTMLFormElement>("race").addEventListener("submit", (e) => {
@@ -179,7 +180,8 @@ export function makeRace(data: Recordings) {
   const rival = link?.[4] ?? BEST;
   if (link && Number(link[2]) >= 1 && Number(link[2]) <= (parts.get(link[1]) ?? 0) && rounds.has(Number(link[3])) && versions.has(rival) && rival !== "two-calls") {
     choose({ question: link[1], part: Number(link[2]) - 1, round: Number(link[3]), rival: rival as VersionName });
-  } else choose(FIRST);
+    stage.scrollIntoView();
+  } else choose(FIRST, false);
 
   return { choose, start };
 }

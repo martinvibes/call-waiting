@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Call Waiting: right answer, too late</title>
+    <title>Call Waiting: an AI help line for phones with no internet</title>
     <meta name="description" content="An AI help line for basic phones was right and still too late. Watch recorded calls before and after the fixes that its Sentry traces pointed to, and check your own agent for the same waste." />
     <meta name="theme-color" content="#a5dcf7" />
     <meta property="og:title" content="Call Waiting: right answer, too late" />
@@ -15,27 +15,61 @@
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <a class="skip" href="#play">Skip to the recorded call</a>
+    <a class="skip" href="#stage">Skip to the recorded call</a>
 
-    <div class="stage" id="stage" data-state="rest">
+    <section class="hero" id="top">
       <header class="top">
-        <a class="name" href="#stage">
+        <a class="name" href="#top">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 20a11 11 0 0 1 22 0z" /><rect x="1" y="22.5" width="30" height="3" rx="1.5" /></svg>
           Call Waiting
         </a>
-        <nav aria-label="On this page">
+        <nav aria-label="Main">
+          <a class="wide" href="#how">How it works</a>
+          <a href="./docs/">Docs</a>
+          <a class="wide" href="#check">Check your agent</a>
           <a class="wide" href="https://youtu.be/19Eb-NGPODs">Video</a>
-          <a href="#check">Check your agent</a>
           <a href="https://github.com/martinvibes/call-waiting">Code</a>
         </nav>
       </header>
+      <div class="hero-words">
+        <h1>An AI help line for phones with no internet</h1>
+        <p>
+          Type what happened, and an AI checks your wallet and answers on one small screen.
+          Its answers were right, but some came too late. Sentry showed us why, and we fixed it.
+        </p>
+        <div class="actions">
+          <a class="pill" href="#stage" id="watch">Watch a real call</a>
+          <a class="pill plain" href="./docs/">Read the docs</a>
+        </div>
+        <p class="small">The wallet is made up. The AI’s answers are real recordings.</p>
+      </div>
+      <div class="hero-phone" id="hero-phone"></div>
+    </section>
 
+    <main>
+    <section class="how" id="how">
+      <div class="wrap">
+        <h2>“I sent you money by mistake. Please send it back.”</h2>
+        <p class="intro">A stranger calls you and says this. Your phone has no internet, so you can’t open an app to check. You ask the help line.</p>
+        <ol class="steps">
+          <li><span class="keycap" aria-hidden="true">1</span><h3>Dial a short code</h3><p>No data, no app, no smartphone.</p></li>
+          <li><span class="keycap" aria-hidden="true">2</span><h3>Type what happened</h3><p>In your own words, in English or Pidgin.</p></li>
+          <li><span class="keycap" aria-hidden="true">3</span><h3>Read the answer</h3><p>The AI checks what really came in, acts if it has to, and tells you what to do.</p></li>
+        </ol>
+        <p class="turn">
+          The phone network allows about ten seconds for each reply. Our AI was right in 89 of 90 test calls, but 16 of its 108 answers came too late.
+          So we traced every call with Sentry.
+        </p>
+      </div>
+    </section>
+
+    <div class="stage" id="stage" data-state="rest">
       <div class="title">
-        <h1>Right answer, too late</h1>
-        <p>An AI help line for phones with no internet. The network allows about ten seconds for a reply, so here the sun sets at ten.</p>
+        <h2>Right answer, too late</h2>
+        <p>The same question, before and after the fixes. The sun sets at ten seconds, when the network stops waiting.</p>
       </div>
 
-      <main class="halves" id="halves"></main>
+      <div class="halves" id="halves"></div>
 
       <form class="middle" id="race">
         <button class="go" type="submit" id="play">
@@ -60,6 +94,49 @@
       </div>
     </section>
 
+    <section class="found" id="found">
+      <div class="wrap">
+        <h2>What the traces showed</h2>
+        <p class="intro">Three reasons for the wait. We fixed and measured them one at a time.</p>
+        <ol class="finds">
+          <li>
+            <div>
+              <h3>The AI was called twice, just to copy</h3>
+              <p>The second call only wrote out a reference that our own code had made. Now the AI writes the reply once and leaves blanks. Our code fills them in.</p>
+            </div>
+            <div class="change">
+              <p>Late answers, of 108</p>
+              <p class="was"><span>Before</span><i style="--n: 1"></i><b>16</b></p>
+              <p><span>After</span><i style="--n: 0.0625"></i><b>1</b></p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>The AI thought too long</h3>
+              <p>The answer is only one small screen. We told the AI to think less, and it was right just as often.</p>
+            </div>
+            <div class="change">
+              <p>Half of the answers were ready within</p>
+              <p class="was"><span>Before</span><i style="--n: 1"></i><b>4.3 s</b></p>
+              <p><span>After</span><i style="--n: 0.767"></i><b>3.3 s</b></p>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Our own safety check refused good answers</h3>
+              <p>The AI warned a caller in Pidgin: “No ever share your PIN or code.” Our check did not know that “no ever” means “never”. Now it does.</p>
+              <button class="text" type="button" id="fault-play">Watch that call</button>
+            </div>
+            <div class="change">
+              <p>Good answers refused, of 36</p>
+              <p class="was"><span>Before</span><i style="--n: 1"></i><b>8</b></p>
+              <p><span>After</span><i style="--n: 0"></i><b>0</b></p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="all" id="all">
       <div class="wrap">
         <h2>Every answer, from noon to night</h2>
@@ -69,32 +146,13 @@
         </p>
         <div class="chart" id="chart"></div>
         <div class="after-chart">
-          <p>
-            An answer now costs $0.0050 instead of $0.0061.
-            <strong>What we could not fix:</strong> when the AI service itself is stuck, everyone waits. In an earlier round one caller waited 13 to 16 seconds, whichever version answered.
-            Asking the AI a second time when it hung won only 3 of 43 races, so we took that out again.
-          </p>
+          <p>An answer now costs $0.0050 instead of $0.0061. Some waits we could not fix: <a href="./docs/#limits">what we can’t claim</a>.</p>
           <details>
             <summary>The same numbers as a table</summary>
             <div class="scroll" id="table"></div>
           </details>
         </div>
 
-        <div class="fault">
-          <div>
-            <h2>The last late one was our own fault</h2>
-            <p class="intro">
-              The AI warned a caller in Pidgin. “No ever” means “never”, but our safety check read it as a question about the PIN.
-              It refused the screen twice, and the caller waited 10.4 seconds.
-            </p>
-            <button class="pill" type="button" id="fault-play">Watch that call</button>
-          </div>
-          <div>
-            <p class="lcd-line">No ever share your PIN or code.</p>
-            <p class="tally"><span>Old check: 8 of 36 good answers refused</span><i style="--bad: 8" aria-hidden="true"></i></p>
-            <p class="tally"><span>Now it knows Pidgin: 0 of 36</span><i style="--bad: 0" aria-hidden="true"></i></p>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -128,19 +186,21 @@
       </div>
     </section>
 
+    </main>
+
     <footer>
       <div class="wrap">
         <p>
-          DemoPay is made up. No real money, accounts or callers are involved, and nothing on this page calls an AI: every call was recorded on 26 December 2026, from a laptop in Lagos.
+          DemoPay, the wallet, is made up. No real money, accounts or callers are involved. Nothing on this page calls an AI: every call was recorded on 26 December 2026.
         </p>
         <p>
-          The 10-second limit is what companies that connect apps to these phone menus tell their developers:
-          <a href="https://ussd.ontech.co.zm/integration-guide">Ontech</a> and
-          <a href="https://docs.kairosafrika.com/ussd-api/endpoint/webhook-response">Kairos Afrika</a> both publish it.
+          The help line began as <a href="https://github.com/martinvibes/ten-seconds">Ten Seconds</a>, my entry for the Fireworks hackathon. I traced it, fixed it and measured it again for the DEV and Sentry Agent Tracing Challenge.
         </p>
-        <p>
-          The help line began as <a href="https://github.com/martinvibes/ten-seconds">Ten Seconds</a>, my entry for the Fireworks hackathon. For the DEV and Sentry Agent Tracing Challenge I traced it, found three reasons it was slow, fixed each one and measured everything again. <a href="https://github.com/martinvibes/call-waiting">The code and every recorded run</a> are on GitHub. There is also <a href="https://youtu.be/19Eb-NGPODs">a two-minute video</a>.
-        </p>
+        <nav aria-label="More">
+          <a href="./docs/">Docs</a>
+          <a href="https://youtu.be/19Eb-NGPODs">Video</a>
+          <a href="https://github.com/martinvibes/call-waiting">Code</a>
+        </nav>
       </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>

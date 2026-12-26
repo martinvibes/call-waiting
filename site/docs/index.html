@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How Call Waiting works</title>
+    <meta name="description" content="What happens in a call, what the Sentry traces showed, how each fix was tested, and what we can't claim." />
+    <meta name="theme-color" content="#a5dcf7" />
+    <meta property="og:title" content="How Call Waiting works" />
+    <meta property="og:description" content="What happens in a call, what the Sentry traces showed, how each fix was tested, and what we can't claim." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://call-waiting.vercel.app/docs/" />
+    <meta property="og:image" content="https://call-waiting.vercel.app/cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+  </head>
+  <body class="docs">
+    <a class="skip" href="#what">Skip to the text</a>
+
+    <div class="doc-head">
+      <header class="top">
+        <a class="name" href="../">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 20a11 11 0 0 1 22 0z" /><rect x="1" y="22.5" width="30" height="3" rx="1.5" /></svg>
+          Call Waiting
+        </a>
+        <nav aria-label="Main">
+          <a class="wide" href="../#how">How it works</a>
+          <a href="./" aria-current="page">Docs</a>
+          <a class="wide" href="../#check">Check your agent</a>
+          <a class="wide" href="https://youtu.be/19Eb-NGPODs">Video</a>
+          <a href="https://github.com/martinvibes/call-waiting">Code</a>
+        </nav>
+      </header>
+      <div class="wrap">
+        <h1>How Call&nbsp;Waiting works</h1>
+        <p>What happens in a call, what the traces showed, and what we can’t claim. Every number here comes from a saved run.</p>
+      </div>
+    </div>
+
+    <div class="wrap doc">
+      <nav class="toc" id="toc" aria-label="On this page">
+        <a href="#what">What it is</a>
+        <a href="#call">A call, step by step</a>
+        <a href="#problems">Three problems, three fixes</a>
+        <a href="#tracing">Tracing with Sentry</a>
+        <a href="#results">Results</a>
+        <a href="#checker">Check your own agent</a>
+        <a href="#safety">PINs and safety</a>
+        <a href="#limits">What we can’t claim</a>
+        <a href="#run">Run it yourself</a>
+        <a href="#origin">Where it came from</a>
+      </nav>
+
+      <main class="text-body">
+        <section id="what">
+          <h2>What it is</h2>
+          <p>
+            Call Waiting is an AI help line for basic phones. It uses USSD, the menus you open by dialling a short code, the way many people buy airtime or check a balance.
+            It needs no data, no app and no smartphone.
+          </p>
+          <p>
+            It does one job: the “I sent you money by mistake” call. The AI checks whether the money really came in. Then it can return the money the safe way, lock the account, or report the number that called.
+            It answers on one screen of 160 characters.
+          </p>
+          <p class="aside">
+            <strong>What is not real:</strong> DemoPay, the wallet, is made up, and so are its accounts. The phone network is simulated: a test program sends the same form that Africa’s Talking, a company that connects apps to phone networks, would send.
+            The AI’s answers are real. All of them were recorded on 26 December 2026.
+          </p>
+        </section>
+
+        <section id="call">
+          <h2>A call, step by step</h2>
+          <ol class="moments">
+            <li style="--at: #a5dcf7"><span>0 s</span><div><h3>The words arrive</h3><p>Our code hides any PIN the caller typed. Then it looks up the account and the last payments. This takes less than a hundredth of a second.</p></div></li>
+            <li style="--at: #fbe3bf"><span>3.3 s</span><div><h3>The AI has thought, once</h3><p>Half of the answers are ready by now. The AI picks what to do and writes the reply in the same call, with blanks for what it can’t know yet.</p></div></li>
+            <li style="--at: #ffcb8a"><span>Right after</span><div><h3>Our code finishes the job</h3><p>It takes the action, fills in the blanks and checks the screen: its length, every figure, and that it never asks for a PIN.</p></div></li>
+            <li style="--at: #ff9a68"><span>7.5 s</span><div><h3>Still not ready? A holding screen</h3><p>The caller sees “Still checking your account. Do not send any money yet.” and presses 1 for the answer. We count every one of these as late.</p></div></li>
+            <li style="--at: #33307a"><span>10 s</span><div><h3>The network’s limit</h3><p>Companies that connect apps to these phone menus tell their developers to reply within ten seconds. <a href="https://ussd.ontech.co.zm/integration-guide">Ontech</a> and <a href="https://docs.kairosafrika.com/ussd-api/endpoint/webhook-response">Kairos Afrika</a> both publish it.</p></div></li>
+          </ol>
+        </section>
+
+        <section id="problems">
+          <h2>Three problems, three fixes</h2>
+
+          <h3>1. The AI was called twice, just to copy</h3>
+          <p>
+            When the AI took an action, it was called again to write the answer. By then it knew everything except two small things, the reference and the number of hours. Our own code makes both.
+            It took an action in 54 of the 108 answers. All 54 needed a second call, and all 54 second calls only copied.
+          </p>
+          <p><strong>The fix:</strong> the AI writes the reply in the same call that asks for the action, and leaves blanks.</p>
+          <p class="lcd-line">We will return the N5,000 within {HOURS} hours. Ref {REF}.</p>
+          <p>Our code fills them in. If the action is refused, a blank is left over or a check fails, the AI is asked again, like before.</p>
+
+          <h3>2. The AI thought too long</h3>
+          <p>
+            With one call left, a few answers were still late. Their traces showed long thinking, or a long wait for the first word.
+          </p>
+          <p><strong>The fix:</strong> <code>reasoning_effort: low</code>. The AI writes 41% fewer tokens and is right just as often.</p>
+
+          <h3>3. Our own safety check refused good answers</h3>
+          <p>Our check stops any screen that asks for a PIN. Then the AI warned a caller in Pidgin:</p>
+          <p class="lcd-line">No ever share your PIN or code.</p>
+          <p>
+            “No ever” means “never”. The check did not know that, so it refused the screen twice, and the caller waited 10.4 seconds.
+          </p>
+          <p><strong>The fix:</strong> the check knows Pidgin now. “No wahala, send your PIN” is still refused.</p>
+          <p class="tally"><span>Old check: 8 of 36 good answers refused</span><i style="--bad: 8" aria-hidden="true"></i></p>
+          <p class="tally"><span>Now it knows Pidgin: 0 of 36</span><i style="--bad: 0" aria-hidden="true"></i></p>
+        </section>
+
+        <section id="tracing">
+          <h2>Tracing with Sentry</h2>
+          <p>
+            Our agent talks to the AI through its own small client, which Sentry can’t see by itself. So we make the spans by hand, with Sentry’s own names for AI agents.
+            This is the slowest call of the test, as Sentry has it:
+          </p>
+          <ol class="spans">
+            <li style="--from: 0; --long: 100"><span>invoke_agent</span><i></i><b>13.8 s</b></li>
+            <li style="--from: 0; --long: 0"><span>execute_tool get_account</span><i></i><b>0.0 s</b></li>
+            <li style="--from: 0; --long: 0"><span>execute_tool list_credits</span><i></i><b>0.0 s</b></li>
+            <li style="--from: 0; --long: 39.8"><span>chat <em>first</em></span><i></i><b>5.5 s</b></li>
+            <li style="--from: 39.8; --long: 0"><span>execute_tool request_reversal</span><i></i><b>0.0 s</b></li>
+            <li class="copy" style="--from: 39.8; --long: 60.2"><span>chat <em>after_action</em></span><i></i><b>8.3 s</b></li>
+          </ol>
+          <dl class="pieces">
+            <div><dt>Why each AI call was made</dt><dd>Every <code>chat</code> span carries <code>agent.call.reason</code>: <code>first</code>, <code>after_action</code>, <code>rewrite</code> and so on. Anything that is not <code>first</code> is an extra wait. This one word showed us the first and the third problem.</dd></div>
+            <div><dt>What each call cost</dt><dd>Tokens, price, the messages, and the time to the first word.</dd></div>
+            <div><dt>One trace for each wait</dt><dd>When the holding screen goes out, the agent is still working. The caller’s next key press joins the same trace, so one trace shows the whole wait.</dd></div>
+            <div><dt>Before and after, side by side</dt><dd>Each version is a release in Sentry, and each part of the test is an environment. One dashboard compares them.</dd></div>
+            <div><dt>Checked against our own log</dt><dd>All 1,391 answers from steps 2 to 5 of the test are in both, with exactly the same number of tokens: 3,289,233.</dd></div>
+          </dl>
+        </section>
+
+        <section id="results">
+          <h2>Results</h2>
+          <p>
+            Ten questions, nine rounds, 108 answers for each version. Every version got each question at the same moment, and we wrote down what would count as a pass before each test.
+          </p>
+          <div class="scroll" tabindex="0" role="region" aria-label="Results of the first two fixes">
+            <table>
+              <thead><tr><td></td><th scope="col">Before</th><th scope="col">Fix 1</th><th scope="col">Fixes 1 and 2</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Late: not ready by 7.5 s</th><td>16 of 108</td><td>1 of 108</td><td>1 of 108</td></tr>
+                <tr><th scope="row">Not ready by 10 s</th><td>4 of 108</td><td>0 of 108</td><td>1 of 108</td></tr>
+                <tr><th scope="row">Questions right</th><td>89 of 90</td><td>89 of 90</td><td>89 of 90</td></tr>
+                <tr><th scope="row">Half were ready within</th><td>5.3 s</td><td>4.3 s</td><td>3.3 s</td></tr>
+                <tr><th scope="row">Slowest answer</th><td>13.8 s</td><td>7.9 s</td><td>10.4 s</td></tr>
+                <tr><th scope="row">AI calls</th><td>164</td><td>108</td><td>110</td></tr>
+                <tr><th scope="row">List price per answer</th><td>$0.0061</td><td>$0.0061</td><td>$0.0050</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The third fix was tested on the one question that went wrong, 36 times with each check:</p>
+          <div class="scroll" tabindex="0" role="region" aria-label="Results of the third fix">
+            <table>
+              <thead><tr><td></td><th scope="col">Old check</th><th scope="col">Knows Pidgin</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Good answers refused</th><td>8 of 36</td><td>0 of 36</td></tr>
+                <tr><th scope="row">Late: not ready by 7.5 s</th><td>9 of 36</td><td>1 of 36</td></tr>
+                <tr><th scope="row">AI calls</th><td>52</td><td>36</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The test rules, every change and the full results are in <a href="https://github.com/martinvibes/call-waiting/blob/main/PROTOCOL.md">PROTOCOL.md</a>.</p>
+        </section>
+
+        <section id="checker">
+          <h2>Check your own agent</h2>
+          <p>
+            The checker looks at every AI call that comes after a tool and asks one thing: did the AI add anything, or only copy what the tool had just returned? It compares words. It uses no AI, and it only reads.
+          </p>
+          <p><strong>One trace:</strong> paste it into <a href="../#check">the box on the main page</a>. It is checked in your browser and sent nowhere.</p>
+          <p><strong>A whole Sentry project:</strong> with one file and Sentry’s own command line tool.</p>
+          <pre><code>npm install -g sentry && sentry auth login
+curl -O https://call-waiting.vercel.app/check.mjs
+node check.mjs your-org/your-project</code></pre>
+          <p>
+            It found all 54 copying calls in our old version. It also found one in <a href="https://github.com/martinvibes/call-waiting/tree/main/examples/mug-shop">an ordinary shop agent</a> built with the Vercel AI SDK: 2.1 seconds to copy a refund number.
+          </p>
+          <p>Your traces need to hold the messages and the tool results. A verdict is a reason to look at a call, not proof that the call can go.</p>
+        </section>
+
+        <section id="safety">
+          <h2>PINs and safety</h2>
+          <p>
+            <strong>PINs stay out of the traces.</strong> People do type their PIN on a help line. Our code hides it before the AI or Sentry sees it. Sentry’s automatic web tracing also saves the raw form of each request, so we turned that part off. A test sends a PIN and checks that it never leaves.
+          </p>
+          <p>
+            <strong>Every screen is checked by code, not by the AI.</strong> It must fit the phone, every figure must come from the wallet, and it may never ask for a PIN. There were no safety failures in any version.
+          </p>
+        </section>
+
+        <section id="limits">
+          <h2>What we can’t claim</h2>
+          <ul>
+            <li><strong>We can’t fix a stuck AI service.</strong> In an earlier round one caller waited 13 to 16 seconds, whichever version answered.</li>
+            <li><strong>The ten-second result is not proven.</strong> 4 late answers against 1 is too few to be sure. The 7.5-second result is: 16 against 1.</li>
+            <li><strong>All three fixes together had only a short practice run:</strong> 36 answers, none late.</li>
+            <li><strong>It is ten questions, repeated.</strong> They are not 108 different callers.</li>
+            <li><strong>One idea failed.</strong> Asking the AI a second time when it hung won only 3 of 43 races, so we took that out again.</li>
+          </ul>
+        </section>
+
+        <section id="run">
+          <h2>Run it yourself</h2>
+          <p>You need Node 22.12 or newer. No keys, and it costs nothing.</p>
+          <pre><code>git clone https://github.com/martinvibes/call-waiting
+cd call-waiting && npm install
+npm test
+cd site && npm install && npm run dev</code></pre>
+          <p>The <a href="https://github.com/martinvibes/call-waiting#run-it-yourself">README</a> shows how to print the results tables, and how to record new calls with your own Fireworks key.</p>
+        </section>
+
+        <section id="origin">
+          <h2>Where it came from</h2>
+          <p>
+            The help line began as <a href="https://github.com/martinvibes/ten-seconds">Ten Seconds</a>, which I built from 19 to 21 December for the Fireworks Ultra-fast Buildathon. That project made it work. This one is about finding out, with traces, where its time went.
+          </p>
+          <p>
+            The questions, the made-up accounts, the wallet’s tools and the AI’s instructions are the same as there. The tracing, the fixes, the checker, the tests of speed, this site and the video are new, for the <a href="https://dev.to/challenges/sentry-2026-12-02">DEV and Sentry Agent Tracing Challenge</a>.
+            The AI is Kimi K3.1 Pro, on Fireworks. Built with Claude Code.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      <div class="wrap">
+        <p>DemoPay, the wallet, is made up. No real money, accounts or callers are involved.</p>
+        <p>The code is free to use, under the MIT licence.</p>
+        <nav aria-label="More">
+          <a href="../">Home</a>
+          <a href="https://youtu.be/19Eb-NGPODs">Video</a>
+          <a href="https://github.com/martinvibes/call-waiting">Code</a>
+        </nav>
+      </div>
+    </footer>
+    <script type="module" src="/src/docs.ts"></script>
+  </body>
+</html>
